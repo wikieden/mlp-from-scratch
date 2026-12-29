@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh"><head><meta name="description" content="小球下山：学习率决定步子多大 · 训练：算差多少，看往哪拧，拧一小步：《从零读懂 MLP》第 5 章 · 训练：算差多少，看往哪拧，拧一小步的可交互动画，可以播放自动演示、单步推进、拖动参数看结果怎么变。">
+<link rel="canonical" href="https://wikieden.github.io/mlp-from-scratch/animations/05-gradient-descent.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="wikieden">
+<meta property="og:title" content="小球下山：学习率决定步子多大 · 训练：算差多少，看往哪拧，拧一小步 · 从零读懂 MLP">
+<meta property="og:description" content="小球下山：学习率决定步子多大 · 训练：算差多少，看往哪拧，拧一小步：《从零读懂 MLP》第 5 章 · 训练：算差多少，看往哪拧，拧一小步的可交互动画，可以播放自动演示、单步推进、拖动参数看结果怎么变。">
+<meta property="og:url" content="https://wikieden.github.io/mlp-from-scratch/animations/05-gradient-descent.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://wikieden.github.io/mlp-from-scratch/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="小球下山：学习率决定步子多大 · 训练：算差多少，看往哪拧，拧一小步 · 从零读懂 MLP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://wikieden.github.io/mlp-from-scratch/og.png">
+<meta name="twitter:title" content="小球下山：学习率决定步子多大 · 训练：算差多少，看往哪拧，拧一小步 · 从零读懂 MLP">
+<meta name="twitter:description" content="小球下山：学习率决定步子多大 · 训练：算差多少，看往哪拧，拧一小步：《从零读懂 MLP》第 5 章 · 训练：算差多少，看往哪拧，拧一小步的可交互动画，可以播放自动演示、单步推进、拖动参数看结果怎么变。">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"LearningResource","name":"小球下山：学习率决定步子多大 · 训练：算差多少，看往哪拧，拧一小步","url":"https://wikieden.github.io/mlp-from-scratch/animations/05-gradient-descent.html","description":"小球下山：学习率决定步子多大 · 训练：算差多少，看往哪拧，拧一小步：《从零读懂 MLP》第 5 章 · 训练：算差多少，看往哪拧，拧一小步的可交互动画，可以播放自动演示、单步推进、拖动参数看结果怎么变。","learningResourceType":"interactive simulation","inLanguage":"zh-CN","isPartOf":{"@id":"https://wikieden.github.io/mlp-from-scratch/#book"},"author":{"@id":"https://wikieden.github.io/#person"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"讲义书合集","item":"https://wikieden.github.io/ai-books/"},{"@type":"ListItem","position":2,"name":"从零读懂 MLP","item":"https://wikieden.github.io/mlp-from-scratch/"},{"@type":"ListItem","position":3,"name":"动画","item":"https://wikieden.github.io/mlp-from-scratch/animations/"},{"@type":"ListItem","position":4,"name":"小球下山：学习率决定步子多大 · 训练：算差多少，看往哪拧，拧一小步"}]}]}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>交互动画：小球下山：学习率决定步子多大 · 训练：算差多少，看往哪拧，拧一小步 · 从零读懂 MLP</title><link rel="stylesheet" href="anim.css"></head>
+<body><main>
+<h1>第 5 章 · 小球下山：学习率决定步子多大</h1>
+<p class="sub">配套讲义：<a href="../lessons/05-gradient-descent.html">第 5 章 · 训练：算差多少，看往哪拧，拧一小步</a>。例子：y = w · x，x = 1，正确答案 5，从 w = 0 出发。</p>
+<div class="panel"><svg id="sv" viewBox="0 0 680 340"></svg></div>
+<div class="row"><button id="play">▶ 播放</button><button id="step">→ 单步</button><button id="reset">↺ 从头开始</button></div>
+<div class="row"><label for="lr">学习率</label><input type="range" id="lr" min="0.02" max="1.1" step="0.02" value="0.1"><span id="lrv">0.1</span></div><p class="note">看点：① 紫线是当前的斜率，留意它和每一步的长短怎么一起变；② 学习率 0.5 一步到底，超过 0.5 会跨过最低点；③ 超过 1，越跳越远。</p>
+</main><script src="anim.js"></script><script>
+const sv=$('sv');const V=i=>+$(i).value;
+function R(x,y,w,h,f,s,op){return el('rect',{x,y,width:Math.max(w,.5),height:Math.max(h,.5),rx:4,fill:f||'none',stroke:s||'none',opacity:op??1},sv)}
+function T(s,x,y,a,c,sz,w){const e=txt(s,{x,y,'text-anchor':a||'start'},sv);e.style.fill=c||'var(--text)';if(sz)e.style.fontSize=sz+'px';if(w)e.style.fontWeight=w;return e}
+function C(x,y,r,f,s,op){return el('circle',{cx:x,cy:y,r,fill:f,stroke:s||'none','stroke-width':1.6,opacity:op??1},sv)}
+function L(x1,y1,x2,y2,c,w,d,op){return el('line',{x1,y1,x2,y2,stroke:c,'stroke-width':w||1.5,'stroke-dasharray':d||'',opacity:op??1},sv)}
+function P(p,c,w,d){return el('polyline',{points:p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' '),fill:'none',stroke:c,'stroke-width':w||2,'stroke-dasharray':d||''},sv)}
+function A(x1,y1,x2,y2,c,w){L(x1,y1,x2,y2,c,w||1.8);const a=Math.atan2(y2-y1,x2-x1),h=8;el('polygon',{points:[[x2,y2],[x2-h*Math.cos(a-.42),y2-h*Math.sin(a-.42)],[x2-h*Math.cos(a+.42),y2-h*Math.sin(a+.42)]].map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' '),fill:c},sv)}
+const F=(v,n)=>String(parseFloat((+v).toFixed(n??2))+0).replace('-','−');
+const KEEP=true,N=()=>12;
+function draw(){clear(sv);const lr=V('lr'),X=w=>40+(w+3)/16*600,Y=l=>290-l*3.4;const p=[0];for(let i=0;i<k;i++)p.push(p[i]-lr*2*(p[i]-5));const w=p[k],l=(w-5)**2,g=2*(w-5);
+ P([...Array(161).keys()].map(i=>{const a=-3+i*.1;return[X(a),Y((a-5)**2)]}),'var(--accent)',2.4);L(40,290,640,290,'var(--line)',1);for(let i=-2;i<=12;i+=2)T(F(i),X(i),308,'middle','var(--muted)',12);T('权重 w',640,326,'end','var(--muted)',12);
+ const cl=a=>[clamp(X(a),30,650),clamp(Y((a-5)**2),40,290)];for(let i=0;i<k;i++){const a=cl(p[i]),b=cl(p[i+1]);L(...a,...b,'var(--warm)',1.4,'4 3',.7);C(...a,3.5,'var(--warm)',null,.6)}
+ const q=cl(w);if(Math.abs(w-5)<8)L(X(w-1.3),Y(l-1.3*g),X(w+1.3),Y(l+1.3*g),'var(--purple)',2);C(...q,8,'var(--warm)');
+ T(`第 ${k} 步　w = ${F(w)}　梯度 = ${F(g)}　损失 = ${F(l)}`,340,24,'middle',null,17,600);if(Math.abs(w-5)>8)T('已经跳出图外',340,60,'middle','var(--bad)',15,600)}
+
+let k=0;function reset(){k=0;draw()}function next(){if(k>=N())return false;k++;draw();return true}
+document.querySelectorAll('input[type=range]').forEach(e=>e.oninput=()=>{ANIM.stop();$(e.id+'v').textContent=e.value;if(!KEEP)k=N();draw()});
+
+setupPlayer({captureSeed:1,reset,next},600);
+</script><a href="https://wikieden.github.io/ai-books/" style="position:fixed;right:12px;bottom:12px;z-index:99;padding:4px 10px;border-radius:14px;background:rgba(127,127,127,.18);color:inherit;font:13px/1.6 system-ui,sans-serif;text-decoration:none">← 全部讲义书</a>
+</body></html>

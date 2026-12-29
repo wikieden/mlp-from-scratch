@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 2 章 · 为什么要有激活函数：没有它，叠一百层也等于一层 · 从零读懂 MLP</title>
+<meta name="description" content="加权求和已经能算了，为什么中间非要夹一道门？（《从零读懂 MLP》第 2 章）">
+<link rel="canonical" href="https://wikieden.github.io/mlp-from-scratch/lessons/02-activation.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="wikieden">
+<meta property="og:title" content="第 2 章 · 为什么要有激活函数：没有它，叠一百层也等于一层 · 从零读懂 MLP">
+<meta property="og:description" content="加权求和已经能算了，为什么中间非要夹一道门？（《从零读懂 MLP》第 2 章）">
+<meta property="og:url" content="https://wikieden.github.io/mlp-from-scratch/lessons/02-activation.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://wikieden.github.io/mlp-from-scratch/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="第 2 章 · 为什么要有激活函数：没有它，叠一百层也等于一层 · 从零读懂 MLP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://wikieden.github.io/mlp-from-scratch/og.png">
+<meta name="twitter:title" content="第 2 章 · 为什么要有激活函数：没有它，叠一百层也等于一层 · 从零读懂 MLP">
+<meta name="twitter:description" content="加权求和已经能算了，为什么中间非要夹一道门？（《从零读懂 MLP》第 2 章）">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","@id":"https://wikieden.github.io/mlp-from-scratch/lessons/02-activation.html#article","headline":"第 2 章 · 为什么要有激活函数：没有它，叠一百层也等于一层","url":"https://wikieden.github.io/mlp-from-scratch/lessons/02-activation.html","description":"加权求和已经能算了，为什么中间非要夹一道门？（《从零读懂 MLP》第 2 章）","inLanguage":"zh-CN","image":"https://wikieden.github.io/mlp-from-scratch/og.png","dateModified":"2026-12-26","author":{"@id":"https://wikieden.github.io/#person"},"publisher":{"@id":"https://wikieden.github.io/#person"},"isPartOf":{"@id":"https://wikieden.github.io/mlp-from-scratch/#book"},"mainEntityOfPage":"https://wikieden.github.io/mlp-from-scratch/lessons/02-activation.html"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"讲义书合集","item":"https://wikieden.github.io/ai-books/"},{"@type":"ListItem","position":2,"name":"从零读懂 MLP","item":"https://wikieden.github.io/mlp-from-scratch/"},{"@type":"ListItem","position":3,"name":"第 2 章 · 为什么要有激活函数：没有它，叠一百层也等于一层"}]}]}</script>
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem("ab-theme"),f=localStorage.getItem("ab-fs");if(t)d.dataset.theme=t;if(f)d.dataset.fs=f}catch(e){}})();</script>
+<style>:root{--sans:-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif;--serif:"Songti SC","Noto Serif SC","Source Han Serif SC","STSong",Georgia,serif;--mono:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
+:root{--bg:#f7f5ef;--fg:#1c1b19;--mute:#6b665c;--line:#e2dccf;--card:#fffdf8;--acc:#a8432a;--acc2:#2b5f8a;--code:#efebe1;--quote:#f1ece0;--fs:16px}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#161513;--fg:#ebe6da;--mute:#a39d90;--line:#2f2c27;--card:#1c1b18;--acc:#e0896d;--acc2:#7fb0d8;--code:#23211d;--quote:#201e1a}}
+:root[data-theme="light"]{--bg:#f7f5ef;--fg:#1c1b19;--mute:#6b665c;--line:#e2dccf;--card:#fffdf8;--acc:#a8432a;--acc2:#2b5f8a;--code:#efebe1;--quote:#f1ece0}
+:root[data-theme="dark"]{--bg:#161513;--fg:#ebe6da;--mute:#a39d90;--line:#2f2c27;--card:#1c1b18;--acc:#e0896d;--acc2:#7fb0d8;--code:#23211d;--quote:#201e1a}
+:root[data-theme="sepia"]{--bg:#f4ecdc;--fg:#3b3127;--mute:#7a6a58;--line:#e0d3ba;--card:#faf4e8;--acc:#9c4a26;--acc2:#3d6a8a;--code:#ebe0c9;--quote:#efe5d2}
+:root[data-theme="green"]{--bg:#e3eddf;--fg:#22301f;--mute:#566650;--line:#c9d8c3;--card:#eef5eb;--acc:#8a3f22;--acc2:#2e6b4f;--code:#d6e4d0;--quote:#dae7d5}
+:root[data-theme="navy"]{--bg:#0f1a2b;--fg:#dde6f3;--mute:#93a4bd;--line:#23324a;--card:#15233a;--acc:#f0a07a;--acc2:#6cc4ff;--code:#1a2a44;--quote:#16243b}
+:root[data-fs="s"]{--fs:15px}
+:root[data-fs="m"]{--fs:16px}
+:root[data-fs="l"]{--fs:18px}
+:root[data-fs="xl"]{--fs:20px}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs)/1.75 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif}
+a{color:var(--acc)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;font-size:14px}
+header.top .brand{font-weight:600;color:var(--fg);text-decoration:none;margin-right:auto}
+header.top a{text-decoration:none}
+.prefs{display:inline-flex;gap:4px;align-items:center}
+.prefs button,.prefs select,#nav-toggle{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:24px 16px 72px;overflow-wrap:anywhere}
+h1{font-size:1.75em;line-height:1.35;margin:8px 0 16px} h2{font-size:1.375em;margin:40px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:1.125em;margin:28px 0 8px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1180px;margin:0 auto}
+.layout main{margin:0;max-width:880px}
+nav.side{position:sticky;top:49px;align-self:start;max-height:calc(100vh - 49px);overflow-y:auto;padding:20px 8px 40px 16px;border-right:1px solid var(--line);font-size:14px;line-height:1.5}
+nav.side .h{font-weight:600;color:var(--mute);margin:4px 8px 8px;font-size:13px}
+nav.side a{display:block;padding:5px 8px;border-radius:6px;color:var(--fg);text-decoration:none}
+nav.side a:hover{background:var(--code)} nav.side a.cur{background:var(--quote);color:var(--acc);font-weight:600}
+nav.side a .n{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums}
+#nav-toggle{display:none}
+@media (max-width:960px){.layout{display:block} nav.side{display:none;position:fixed;z-index:6;top:49px;left:0;bottom:0;width:min(300px,85vw);max-height:none;background:var(--bg);box-shadow:2px 0 12px rgba(0,0,0,.2)} nav.side.open{display:block} #nav-toggle{display:inline-block}}
+.run{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:4px 0 12px}
+.run details{flex-basis:100%;margin:6px 0 0;font-size:.94em}
+img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+blockquote{margin:16px 0;padding:10px 16px;background:var(--quote);border-left:3px solid var(--acc);border-radius:4px;color:var(--mute)}
+blockquote p{margin:4px 0}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto} pre code{padding:0;background:none}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;margin:12px 0;font-size:.94em}
+th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top} th{background:var(--code)}
+details{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0;background:var(--card)}
+details[open]{padding-bottom:10px} summary{cursor:pointer;color:var(--acc);font-weight:500}
+mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.btn{display:inline-block;margin:4px 8px 4px 0;padding:6px 14px;border:1px solid var(--acc);border-radius:999px;text-decoration:none;font-size:14px}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:16px 0}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none}
+.card:hover{border-color:var(--acc)} .card img{border:0;border-bottom:1px solid var(--line);border-radius:0;aspect-ratio:16/10;object-fit:contain;width:100%}
+.card .no{color:var(--mute);font-size:13px;padding:8px 12px 0} .card .t{padding:0 12px 12px;font-weight:500;line-height:1.5}
+.lead{font-size:1.06em;color:var(--mute)}
+footer{max-width:860px;margin:0 auto;padding:0 16px 40px;color:var(--mute);font-size:13px}
+.layout.has-toc{grid-template-columns:250px minmax(0,1fr) 210px;max-width:1340px}
+aside.otoc{position:sticky;top:49px;align-self:start;max-height:calc(100vh - 49px);overflow-y:auto;padding:28px 14px 40px 16px;border-left:1px solid var(--line);font-size:13px;line-height:1.5}
+aside.otoc .h{font-weight:600;color:var(--mute);font-size:12px;letter-spacing:.08em;margin:0 0 8px}
+aside.otoc a{display:block;padding:3px 0 3px 10px;color:var(--mute);text-decoration:none;border-left:2px solid transparent;margin-left:-2px}
+aside.otoc a:hover{color:var(--acc)} aside.otoc a.on{color:var(--acc);border-left-color:var(--acc)}
+aside.otoc .sep{margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
+@media (max-width:1240px){.layout.has-toc{grid-template-columns:250px minmax(0,1fr)} aside.otoc{display:none}}
+main>h1+blockquote,main>h1+.run+blockquote{border-left:0;border-top:1px solid var(--fg);border-bottom:1px solid var(--line);padding:10px 0;font-size:.95em}
+nav.side a.cur{background:none;box-shadow:inset 2px 0 0 var(--acc);border-radius:0}
+
+body{font-family:var(--sans)}
+h1,h2,h3,header.top .brand{font-family:var(--serif)}
+h1{font-weight:700;letter-spacing:-.005em}
+h2{border-top:0;border-bottom:1px solid var(--line);padding:0 0 6px}
+.kick{font:600 12px/1.4 var(--sans);letter-spacing:.12em;color:var(--acc);text-transform:uppercase}
+.btn{border-radius:3px}
+.btn.p{background:var(--acc);color:var(--bg)!important}
+blockquote{background:none;border-left:2px solid var(--acc);border-radius:0}
+details{border-radius:4px}
+.card{border-radius:4px}
+.tag{display:inline-block;font:500 11.5px/1.5 var(--sans);padding:0 8px;border-radius:2px;border:1px solid var(--line);color:var(--mute);margin-right:4px;vertical-align:1px}
+.tag.hot{border-color:var(--acc);color:var(--acc)} .tag.focus{border-color:var(--acc2);color:var(--acc2)}
+
+.wk-nav{background:var(--card);border-bottom:1px solid var(--line);font-size:13px;line-height:1.4}
+.wk-nav .wk-in{max-width:1180px;margin:0 auto;padding:6px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+.wk-nav a{color:var(--fg);text-decoration:none}
+.wk-nav a:hover{color:var(--acc)}
+.wk-nav .wk-home{font-weight:700;letter-spacing:.02em}
+.wk-nav .wk-home::before{content:"◆ ";color:var(--acc)}
+.wk-nav .wk-links{display:flex;flex-wrap:wrap;gap:2px 12px}
+.wk-nav .wk-links a.on{color:var(--acc);font-weight:600}
+.wk-nav .wk-crumbs{color:var(--mute);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 160px}
+.wk-nav .wk-crumbs a{color:var(--mute)} .wk-nav .wk-crumbs a:hover{color:var(--acc)}
+.wk-nav .wk-crumbs .sep{margin:0 5px;opacity:.6}
+.wk-gh{display:inline-flex;gap:6px;align-items:center;margin-left:auto}
+.wk-gh img{display:block;height:20px;border:0;border-radius:0;background:none}
+.wk-foot{max-width:860px;margin:32px auto 8px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);
+ display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:14px}
+.wk-foot .wk-q{font-weight:600;margin-right:4px}
+.wk-foot a{text-decoration:none}
+.wk-foot .wk-gh{margin-left:0}
+@media (max-width:640px){.wk-nav .wk-crumbs{flex-basis:100%;order:3}.wk-gh{margin-left:0}}
+</style>
+<script>window.MathJax={tex:{inlineMath:[["\\(","\\)"]],displayMath:[["\\[","\\]"],["$$","$$"]],processEscapes:true,processEnvironments:true}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<nav class="wk-nav" aria-label="全站导航"><div class="wk-in"><a class="wk-home" href="https://wikieden.github.io/" title="回到个人主页">wikieden</a><span class="wk-links"><a href="https://wikieden.github.io/ai-books/" class="on">知识</a><a href="https://wikieden.github.io/ai-books/routes/">路线</a><a href="https://wikieden.github.io/ai-books/graph/">图谱</a><a href="https://wikieden.github.io/ai-books/radar/">研究</a><a href="https://wikieden.github.io/projects/">工程</a><a href="https://wikieden.github.io/#about">关于</a></span><span class="wk-crumbs"><a href="https://wikieden.github.io/ai-books/">知识</a><span class="sep">/</span><a href="../index.html">从零读懂 MLP</a><span class="sep">/</span><span>第 2 章 · 为什么要有激活函数：没有它，叠一百层也等于一层</span></span><span class="wk-gh"><a href="https://github.com/wikieden/mlp-from-scratch" title="在 GitHub 上给 mlp-from-scratch 点星"><img src="https://img.shields.io/github/stars/wikieden/mlp-from-scratch?style=social&amp;label=Star" alt="Star" loading="lazy"></a><a href="https://github.com/wikieden" title="在 GitHub 上关注 wikieden"><img src="https://img.shields.io/github/followers/wikieden?style=social&amp;label=Follow" alt="Follow" loading="lazy"></a></span></div></nav>
+<header class="top"><div class="in">
+<button type="button" id="nav-toggle" aria-label="打开章节列表">☰ 章节</button><a class="brand" href="../index.html">从零读懂 MLP</a>
+<a href="../lessons/index.html">讲义目录</a>
+<a href="../animations/index.html">动画</a>
+<a href="../review.html">复习卡片</a>
+<a href="../lessons/appendix-glossary.html">缩写表</a>
+<a href="https://wikieden.github.io/ai-books/glossary.html">全局词汇</a>
+<a href="https://wikieden.github.io/ai-books/routes/">学习路线</a>
+<a href="https://wikieden.github.io/ai-books/">← 全部讲义书</a>
+<span class="prefs" title="字号与主题"><button type="button" data-fs-step="-1" aria-label="字号变小">A−</button><button type="button" data-fs-step="1" aria-label="字号变大">A+</button><select id="ab-theme" aria-label="主题色"><option value="">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option><option value="sepia">米黄护眼</option><option value="green">豆沙绿护眼</option><option value="navy">夜蓝</option></select></span>
+</div></header>
+<div class="layout has-toc"><nav class="side" aria-label="章节"><div class="h">从零读懂 MLP</div><a href="index.html">讲义目录</a><a href="01-layer.html"><span class="n">1</span>一层 MLP：加权求和，再过一道门</a><a href="02-activation.html" class="cur"><span class="n">2</span>为什么要有激活函数：没有它，叠一百层也等于一层</a><a href="03-inputs-outputs.html"><span class="n">3</span>输入怎么拼、输出怎么用：把机器人变成一串数</a><a href="04-parameters.html"><span class="n">4</span>数参数、数计算量：两边都宽的那一层最贵</a><a href="05-gradient-descent.html"><span class="n">5</span>训练：算差多少，看往哪拧，拧一小步</a><a href="06-backprop.html"><span class="n">6</span>反向传播：出了错，每个权重该负多少责任</a><a href="07-train-arm.html"><span class="n">7</span>完整训练一次：让 MLP 学会伸手</a><a href="08-supersonic.html"><span class="n">8</span>真实机器人里的 MLP：拆开 SuperSONIC 的控制器</a><a href="appendix-glossary.html">附录 · 缩写与术语表</a></nav><main>
+<h1 id="2">第 2 章 · 为什么要有激活函数：没有它，叠一百层也等于一层</h1><div class="run"><a class="btn" href="../animations/02-activation.html">▶ 打开本章可交互动画</a><a class="btn" href="https://colab.research.google.com/github/wikieden/mlp-from-scratch/blob/main/code/notebooks/ch02_activation.ipynb" target="_blank" rel="noopener">在 Colab 运行本章代码</a><a class="btn" href="../code/notebooks/ch02_activation.ipynb" download>下载 notebook</a><details><summary>本地运行</summary><pre><code>git clone https://github.com/wikieden/mlp-from-scratch
+cd mlp-from-scratch/code/notebooks
+pip install jupyterlab torch numpy
+jupyter lab ch02_activation.ipynb</code></pre><p>也可以下载后直接用 VS Code 打开 .ipynb 运行。需要 GPU 的章节在 Colab 里选「代码执行程序 → 更改运行时类型 → GPU」。</p></details></div>
+<blockquote>
+<p>本章回答：加权求和已经能算了，为什么中间非要夹一道门？<br />
+讲解日期：2026-12-26 · 上一章：<a href="../lessons/01-layer.html">第 1 章 一层 MLP</a> · 下一章：<a href="../lessons/03-inputs-outputs.html">第 3 章 输入怎么拼、输出怎么用</a><br />
+对应原文：SuperSONIC 表 27，SS L5584（所有隐藏层用 SiLU）<br />
+本章缩写：ReLU = Rectified Linear Unit（整流 / 线性 / 单元）；SiLU = Sigmoid Linear Unit（S 形 / 线性 / 单元，也叫 Swish）；tanh = hyperbolic tangent（双曲 / 正切）；XOR = Exclusive OR（异 / 或：两个里恰好一个是 1）。全部缩写见 <a href="../lessons/appendix-glossary.html">附录 · 缩写与术语表</a></p>
+</blockquote>
+<h2 id="_1">讲解</h2>
+<h3 id="2026-12-26">第一步：没有门，两层会塌成一层（2026-12-26）</h3>
+<p><strong>类比：连续换汇。</strong> 人民币换美元，美元再换欧元，中间换几次都行，最后总能用"一个总汇率加一笔总手续费"代替。</p>
+<p>第一层 <code>h = 3x + 1</code>，第二层 <code>y = 2h + 4</code>，中间不加激活：</p>
+<p><code>y = 2·(3x + 1) + 4 = 6x + 6</code> [y 等于 2 乘括号 3x 加 1，再加 4，等于 6x 加 6]</p>
+<table>
+<thead>
+<tr>
+<th>x</th>
+<th>两层算</th>
+<th>一层 <code>6x + 6</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>6</td>
+<td>6</td>
+</tr>
+<tr>
+<td>1</td>
+<td>12</td>
+<td>12</td>
+</tr>
+<tr>
+<td>2</td>
+<td>18</td>
+<td>18</td>
+</tr>
+</tbody>
+</table>
+<p>叠一百层也一样，永远能合并成一层。</p>
+<p><strong>一句话</strong>：只有加权求和，层数再多也只能表示直线式的关系。</p>
+<h3 id="2026-12-26_1">第二步：直线做不到的事：异或（2026-12-26）</h3>
+<p><strong>类比：两个开关控制一盏灯。</strong> 楼上楼下各一个开关，两个状态不同灯就亮，相同就灭。这就是异或。</p>
+<table>
+<thead>
+<tr>
+<th>x₁</th>
+<th>x₂</th>
+<th>正确答案</th>
+<th>最好的一条加权求和</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0.5</td>
+</tr>
+<tr>
+<td>0</td>
+<td>1</td>
+<td>1</td>
+<td>0.5</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+<td>0.5</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+<td>0.5</td>
+</tr>
+</tbody>
+</table>
+<p>不加激活，误差最小的办法是全部答 0.5，等于没学会。</p>
+<h3 id="2026-12-26_2">第三步：加两道门就做到了（2026-12-26）</h3>
+<table>
+<thead>
+<tr>
+<th>评委</th>
+<th>算什么</th>
+<th>什么时候开门</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>h₁</code></td>
+<td><code>ReLU(x₁ + x₂)</code></td>
+<td>至少有一个 1</td>
+</tr>
+<tr>
+<td><code>h₂</code></td>
+<td><code>ReLU(x₁ + x₂ − 1)</code></td>
+<td>两个都是 1</td>
+</tr>
+</tbody>
+</table>
+<p><code>y = h₁ − 2·h₂</code> [y 等于 h 一减 2 倍的 h 二]</p>
+<p>代进去：<code>(0,0) → 0</code>，<code>(0,1) → 1</code>，<code>(1,0) → 1</code>，<code>(1,1) → 2 − 2×1 = 0</code>。四个全对。</p>
+<p><img alt="异或：一条直线分不开，两个 ReLU 分得开" src="../figures/02-activation-xor.png" /></p>
+<p><em>图 2-1 · 左：一条直线总有一边混着两种答案。右：两个 ReLU 划出一条带，橙色点都在带里。</em></p>
+<p><strong>一句话</strong>：门让网络能分情况处理，"到了这个条件才出手"。</p>
+<h3 id="relu-2026-12-26">第四步：每个 ReLU 负责一次转弯（2026-12-26）</h3>
+<p><strong>类比：用直尺画圆。</strong> 一把直尺只能画直线，但很多小段接起来，看着就是圆的。</p>
+<p>一个 ReLU 在自己的位置拐一次弯。把很多个加起来，就是一条折线。用它去贴 sin 曲线，从 0 到 <code>2π</code>：</p>
+<table>
+<thead>
+<tr>
+<th>ReLU 个数</th>
+<th>4</th>
+<th>8</th>
+<th>16</th>
+<th>32</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>最大误差</td>
+<td>0.211</td>
+<td>0.070</td>
+<td>0.019</td>
+<td>0.005</td>
+</tr>
+</tbody>
+</table>
+<p>个数翻倍，误差大约降到三四分之一。</p>
+<p><img alt="4、8、16 个 ReLU 拼出的折线" src="../figures/02-activation-fit.png" /></p>
+<p><em>图 2-2 · 灰色是目标，橙色是 ReLU 拼出来的折线。转弯的位置是我们手工摆的；真正训练时，网络自己学。</em></p>
+<p>这就是<strong>万能近似定理</strong>（universal approximation theorem）的直观样子：隐藏层足够宽，MLP 能在一个有限的范围内，把任意连续曲线贴到想要的精度。要注意，它只说"存在这样一组权重"，没说训练一定找得到，也没说范围外会对。</p>
+<h3 id="silu2026-12-26">第五步：换一道圆滑的门：SiLU（2026-12-26）</h3>
+<p>ReLU 在 0 处有个尖角，负数一侧完全关死。SiLU 把它磨圆了：</p>
+<p><code>SiLU(z) = z · σ(z)，其中 σ(z) = 1 / (1 + e^(−z))</code> [SiLU z 等于 z 乘 sigma z；sigma z 等于 1 除以括号 1 加 e 的负 z 次方]</p>
+<p><code>σ</code>（sigma，西格玛）是一个 0 到 1 之间的"开门程度"，所以 SiLU 是"按程度开门"。</p>
+<table>
+<thead>
+<tr>
+<th>z</th>
+<th>−2</th>
+<th>−1</th>
+<th>0</th>
+<th>1</th>
+<th>2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ReLU</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+<td>2</td>
+</tr>
+<tr>
+<td>SiLU</td>
+<td>−0.238</td>
+<td>−0.269</td>
+<td>0</td>
+<td>0.731</td>
+<td>1.762</td>
+</tr>
+<tr>
+<td>tanh</td>
+<td>−0.964</td>
+<td>−0.762</td>
+<td>0</td>
+<td>0.762</td>
+<td>0.964</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="三种激活函数" src="../figures/02-activation-curves.png" /></p>
+<p><em>图 2-3 · ReLU 简单快；SiLU 圆滑，负数一侧也留一点信号；tanh 把输出压在 −1 到 1 之间。</em></p>
+<p>SuperSONIC 的所有隐藏层都用 SiLU（SS L5584）。大语言模型里的用法见<a href="https://wikieden.github.io/beyond-transformer/lessons/14-swiglu.html">《超越 Transformer》第 14 章</a>。</p>
+<p><strong>一句话</strong>：选哪种门影响好不好训练；有没有门，决定能不能学会弯曲的关系。</p>
+<p><strong>场景代码</strong>：换激活函数只改一个参数，机器人项目常写成这样：</p>
+<pre><code class="language-python">from torch import nn
+
+def make_mlp(widths, act=nn.SiLU):
+    layers = []
+    for i, (a, b) in enumerate(zip(widths[:-1], widths[1:])):
+        layers.append(nn.Linear(a, b))
+        if i &lt; len(widths) - 2:      # 最后一层后面不加激活（第 1 章第四步）
+            layers.append(act())
+    return nn.Sequential(*layers)
+
+policy = make_mlp([73, 128, 128, 7])            # 默认 SiLU
+policy_relu = make_mlp([73, 128, 128, 7], nn.ReLU)
+</code></pre>
+<h3 id="relu">动画演示：ReLU 越多，折线越贴近曲线</h3>
+<p><img alt="ReLU 越多，折线越贴近曲线" src="../animations/02-activation.gif" /></p>
+<p>可交互版：<a href="../animations/02-activation.html">animations/02-activation.html</a>（滑块调 ReLU 个数）</p>
+<p><strong>怎么看</strong>：</p>
+<ol>
+<li>一个 ReLU 都没有时，只有一条平线（第一步）。</li>
+<li>每加一个，折线就在蓝点处多转一次弯（第四步）。</li>
+<li>把个数从 4 拖到 32，看误差怎么降。</li>
+</ol>
+<h2 id="_2">练习与作答记录</h2>
+<p><strong>题 1</strong>（第一步）：第一层 <code>h = −x + 2</code>，第二层 <code>y = 5h − 1</code>，中间没有激活。合并成一层是什么？</p>
+<p><strong>题 2</strong>（第三步）：把 <code>h₂</code> 的偏置从 −1 改成 0，异或的四个答案会变成什么？</p>
+<p><strong>题 3</strong>（第四步）：用 ReLU 写出绝对值 <code>|x|</code>。提示：需要两位评委，一位管正数，一位管负数。</p>
+<h2 id="_3">口诀</h2>
+<blockquote>
+<p>无门百层是一层，有门才会拐弯行；<br />
+一门一折凑曲线，折得越细越传神。</p>
+</blockquote>
+<h2 id="_4">本章复习卡片</h2>
+<p>MP03、MP04</p>
+<h2 id="_5">附录 · 延伸阅读</h2>
+<blockquote>
+<p>留给以后深入学习用，不影响本章主线。★ 是建议先读的。</p>
+</blockquote>
+<h3 id="_6">推荐阅读</h3>
+<table>
+<thead>
+<tr>
+<th>读什么</th>
+<th>读哪里</th>
+<th>读它为了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>★ Goodfellow 等《Deep Learning》（免费在线书）</td>
+<td>§6.1 "Example: Learning XOR"</td>
+<td>同一个异或例子的完整推导</td>
+</tr>
+<tr>
+<td>Nielsen, <em>Neural Networks and Deep Learning</em></td>
+<td>第 4 章</td>
+<td>用可拖动的图证明"神经网络能算任何函数"</td>
+</tr>
+<tr>
+<td>Ramachandran 等 2017, <em>Searching for Activation Functions</em>（arXiv 1710.05941）</td>
+<td>全文</td>
+<td>Swish（也就是 SiLU）是怎么被搜出来的</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_7">数学原理</h3>
+<ul>
+<li><strong>线性函数复合仍是线性函数</strong>：<code>W₂·(W₁·x + b₁) + b₂ = (W₂W₁)·x + (W₂b₁ + b₂)</code>。</li>
+<li><strong>分段线性函数</strong>：只用 ReLU 的 MLP，整体是一块块平面拼成的。</li>
+</ul>
+<h3 id="_8">公式清单</h3>
+<table>
+<thead>
+<tr>
+<th>公式</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ReLU(z) = max(0, z)</code></td>
+<td>负数关门</td>
+</tr>
+<tr>
+<td><code>SiLU(z) = z·σ(z)</code></td>
+<td>按程度开门</td>
+</tr>
+<tr>
+<td><code>y = h₁ − 2·h₂</code></td>
+<td>两个 ReLU 算异或</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_9">代码对照：把本章的数字用代码算一遍</h3>
+<blockquote>
+<p>用 Python + NumPy（Numerical Python：数值 / Python）把讲过的数算一遍，不算没作答的练习。代码在仓库本地 <code>mlp-basics/solutions/chapter-code/ch02_activation.py</code>，测试在 <code>tests/test_all.py</code>，notebook 在 <code>notebooks/ch02_activation.ipynb</code>。普通电脑就能跑，不需要 GPU：</p>
+<pre><code class="language-bash">cd mlp-basics/solutions/chapter-code
+uv run python ch02_activation.py   # 一步一步打印
+uv run pytest -q
+</code></pre>
+</blockquote>
+<p><strong>讲义 ↔ 代码</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>讲义</th>
+<th>公式</th>
+<th>写法</th>
+<th>跑出来</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一步</td>
+<td><code>2·(3x + 1) + 4</code></td>
+<td><code>two_linear(x)</code></td>
+<td>6、12、18</td>
+</tr>
+<tr>
+<td>第二步</td>
+<td>最小二乘拟合异或</td>
+<td><code>best_line_xor()</code></td>
+<td>四个 0.5</td>
+</tr>
+<tr>
+<td>第三步</td>
+<td><code>h₁ − 2·h₂</code></td>
+<td><code>relu_xor(XOR_X)</code></td>
+<td>0、1、1、0</td>
+</tr>
+<tr>
+<td>第四步</td>
+<td>折线拼 sin</td>
+<td><code>relu_curve(np.sin, …)</code></td>
+<td>0.211、0.070、0.019、0.005</td>
+</tr>
+<tr>
+<td>第五步</td>
+<td><code>z·σ(z)</code></td>
+<td><code>silu(z)</code></td>
+<td>见第五步的表</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键几行</strong>：</p>
+<pre><code class="language-python">turns = np.diff(slopes, prepend=0.0)   # 每个折点斜率改变多少，就是那个 ReLU 的输出权重
+y = f(lo) + sum(t * relu(x - k) for t, k in zip(turns, knots[:-1]))  # 一堆 ReLU 加起来就是折线
+</code></pre>
+<p><strong>代码里才看得到的 2 件事</strong>：</p>
+<ul>
+<li>只用 2 个 ReLU 拼 sin，最大误差是 1.0：折点恰好都落在 sin 等于 0 的位置，拼出来是一条平线。折点放哪里和放几个一样重要。</li>
+<li>SiLU 在负数一侧不是一直往下，大约在 −1.28 处最低，再往左又回到 0。</li>
+</ul>
+<p><strong>自己改一改</strong>（不影响练习答案）：</p>
+<ul>
+<li>把 <code>np.sin</code> 换成 <code>np.abs</code>，区间改成 −1 到 1，看 2 个 ReLU 够不够。</li>
+<li>把目标换成 <code>lambda x: np.sin(3 * x)</code>，看要多少个 ReLU 才能回到原来的误差。</li>
+</ul><nav class="pager"><a href="01-layer.html">← 第 1 章 · 一层 MLP：加权求和，再过一道门</a><a href="03-inputs-outputs.html">第 3 章 · 输入怎么拼、输出怎么用：把机器人变成一串数 →</a></nav>
+</main><aside class="otoc" aria-label="本页目录"><div class="h">本页</div><a href="#_1">讲解</a><a href="#_2">练习与作答记录</a><a href="#_3">口诀</a><a href="#_4">本章复习卡片</a><a href="#_5">附录 · 延伸阅读</a><div class="sep"><div class="h">在图谱里</div><a href="https://wikieden.github.io/ai-books/graph/#c:mlp:02-activation">本章的概念和跨书链接 →</a><a href="https://wikieden.github.io/ai-books/routes/">它在哪条学习路线上 →</a></div></aside></div>
+<div class="wk-foot"><span class="wk-q">觉得有用？</span><span class="wk-gh"><a href="https://github.com/wikieden/mlp-from-scratch" title="在 GitHub 上给 mlp-from-scratch 点星"><img src="https://img.shields.io/github/stars/wikieden/mlp-from-scratch?style=social&amp;label=Star" alt="Star" loading="lazy"></a><a href="https://github.com/wikieden" title="在 GitHub 上关注 wikieden"><img src="https://img.shields.io/github/followers/wikieden?style=social&amp;label=Follow" alt="Follow" loading="lazy"></a></span><a href="https://wikieden.github.io/">← 回个人主页</a></div>
+<footer>来自个人学习仓库的对话讲义，含练习作答记录。源码：<a href="https://github.com/wikieden/mlp-from-scratch">github.com/wikieden/mlp-from-scratch</a>。更多讲义书：<a href="https://wikieden.github.io/ai-books/">Physical AI 0-1-♾️（合集）</a><br>联系与合作：<a href="mailto:wikieden@gmail.com">wikieden@gmail.com</a>（讲义勘误与建议、课程 / 企业内训、内容合作与转载授权）· 赞助请发邮件联系</footer>
+<script>(function(){var d=document.documentElement,K=["s","m","l","xl"];
+function save(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
+var s=document.getElementById("ab-theme");if(s){s.value=d.dataset.theme||"";s.onchange=function(){if(s.value)d.dataset.theme=s.value;else delete d.dataset.theme;save("ab-theme",s.value)}}
+document.querySelectorAll("[data-fs-step]").forEach(function(b){b.onclick=function(){var i=K.indexOf(d.dataset.fs||"m")+(+b.dataset.fsStep);i=Math.max(0,Math.min(K.length-1,i));d.dataset.fs=K[i];save("ab-fs",K[i])}});
+var nb=document.getElementById("nav-toggle"),side=document.querySelector("nav.side");if(nb&&side){nb.onclick=function(){side.classList.toggle("open")}}
+var cur=side&&side.querySelector(".cur");if(cur)cur.scrollIntoView({block:"center"});
+})();</script><script>(function(){var t=document.querySelector("aside.otoc");if(!t||!("IntersectionObserver" in window))return;
+var as=[].slice.call(t.querySelectorAll('a[href^="#"]')),m={};as.forEach(function(a){m[decodeURIComponent(a.hash.slice(1))]=a});
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&m[e.target.id]){as.forEach(function(a){a.classList.remove("on")});m[e.target.id].classList.add("on")}})},{rootMargin:"0px 0px -70% 0px"});
+document.querySelectorAll("main h2[id]").forEach(function(h){io.observe(h)})})();</script>
+</body></html>

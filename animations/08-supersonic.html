@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh"><head><meta name="description" content="每 20 毫秒，数据穿过 9 层 · 真实机器人里的 MLP：拆开 SuperSONIC 的控制器：《从零读懂 MLP》第 8 章 · 真实机器人里的 MLP：拆开 SuperSONIC 的控制器的可交互动画，可以播放自动演示、单步推进、拖动参数看结果怎么变。">
+<link rel="canonical" href="https://wikieden.github.io/mlp-from-scratch/animations/08-supersonic.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="wikieden">
+<meta property="og:title" content="每 20 毫秒，数据穿过 9 层 · 真实机器人里的 MLP：拆开 SuperSONIC 的控制器 · 从零读懂 MLP">
+<meta property="og:description" content="每 20 毫秒，数据穿过 9 层 · 真实机器人里的 MLP：拆开 SuperSONIC 的控制器：《从零读懂 MLP》第 8 章 · 真实机器人里的 MLP：拆开 SuperSONIC 的控制器的可交互动画，可以播放自动演示、单步推进、拖动参数看结果怎么变。">
+<meta property="og:url" content="https://wikieden.github.io/mlp-from-scratch/animations/08-supersonic.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://wikieden.github.io/mlp-from-scratch/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="每 20 毫秒，数据穿过 9 层 · 真实机器人里的 MLP：拆开 SuperSONIC 的控制器 · 从零读懂 MLP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://wikieden.github.io/mlp-from-scratch/og.png">
+<meta name="twitter:title" content="每 20 毫秒，数据穿过 9 层 · 真实机器人里的 MLP：拆开 SuperSONIC 的控制器 · 从零读懂 MLP">
+<meta name="twitter:description" content="每 20 毫秒，数据穿过 9 层 · 真实机器人里的 MLP：拆开 SuperSONIC 的控制器：《从零读懂 MLP》第 8 章 · 真实机器人里的 MLP：拆开 SuperSONIC 的控制器的可交互动画，可以播放自动演示、单步推进、拖动参数看结果怎么变。">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"LearningResource","name":"每 20 毫秒，数据穿过 9 层 · 真实机器人里的 MLP：拆开 SuperSONIC 的控制器","url":"https://wikieden.github.io/mlp-from-scratch/animations/08-supersonic.html","description":"每 20 毫秒，数据穿过 9 层 · 真实机器人里的 MLP：拆开 SuperSONIC 的控制器：《从零读懂 MLP》第 8 章 · 真实机器人里的 MLP：拆开 SuperSONIC 的控制器的可交互动画，可以播放自动演示、单步推进、拖动参数看结果怎么变。","learningResourceType":"interactive simulation","inLanguage":"zh-CN","isPartOf":{"@id":"https://wikieden.github.io/mlp-from-scratch/#book"},"author":{"@id":"https://wikieden.github.io/#person"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"讲义书合集","item":"https://wikieden.github.io/ai-books/"},{"@type":"ListItem","position":2,"name":"从零读懂 MLP","item":"https://wikieden.github.io/mlp-from-scratch/"},{"@type":"ListItem","position":3,"name":"动画","item":"https://wikieden.github.io/mlp-from-scratch/animations/"},{"@type":"ListItem","position":4,"name":"每 20 毫秒，数据穿过 9 层 · 真实机器人里的 MLP：拆开 SuperSONIC 的控制器"}]}]}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>交互动画：每 20 毫秒，数据穿过 9 层 · 真实机器人里的 MLP：拆开 SuperSONIC 的控制器</title><link rel="stylesheet" href="anim.css"></head>
+<body><main>
+<h1>第 8 章 · 每 20 毫秒，数据穿过 9 层</h1>
+<p class="sub">配套讲义：<a href="../lessons/08-supersonic.html">第 8 章 · 真实机器人里的 MLP：拆开 SuperSONIC 的控制器</a>。SuperSONIC 控制解码器。条的高度按宽度画，数字下面是累计参数。</p>
+<div class="panel"><svg id="sv" viewBox="0 0 680 360"></svg></div>
+<div class="row"><button id="play">▶ 播放</button><button id="step">→ 单步</button><button id="reset">↺ 从头开始</button></div>
+<p class="note">看点：① 1026 个输入先放大到 4096，再一路收窄到 33；② 前三层就占了约 78% 的参数；③ 每 20 毫秒整条路走一遍，权重不变，变的只有输入。</p>
+</main><script src="anim.js"></script><script>
+const sv=$('sv');const V=i=>+$(i).value;
+function R(x,y,w,h,f,s,op){return el('rect',{x,y,width:Math.max(w,.5),height:Math.max(h,.5),rx:4,fill:f||'none',stroke:s||'none',opacity:op??1},sv)}
+function T(s,x,y,a,c,sz,w){const e=txt(s,{x,y,'text-anchor':a||'start'},sv);e.style.fill=c||'var(--text)';if(sz)e.style.fontSize=sz+'px';if(w)e.style.fontWeight=w;return e}
+function C(x,y,r,f,s,op){return el('circle',{cx:x,cy:y,r,fill:f,stroke:s||'none','stroke-width':1.6,opacity:op??1},sv)}
+function L(x1,y1,x2,y2,c,w,d,op){return el('line',{x1,y1,x2,y2,stroke:c,'stroke-width':w||1.5,'stroke-dasharray':d||'',opacity:op??1},sv)}
+function P(p,c,w,d){return el('polyline',{points:p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' '),fill:'none',stroke:c,'stroke-width':w||2,'stroke-dasharray':d||''},sv)}
+function A(x1,y1,x2,y2,c,w){L(x1,y1,x2,y2,c,w||1.8);const a=Math.atan2(y2-y1,x2-x1),h=8;el('polygon',{points:[[x2,y2],[x2-h*Math.cos(a-.42),y2-h*Math.sin(a-.42)],[x2-h*Math.cos(a+.42),y2-h*Math.sin(a+.42)]].map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' '),fill:c},sv)}
+const F=(v,n)=>String(parseFloat((+v).toFixed(n??2))+0).replace('-','−');
+const W=[1026,4096,4096,2048,2048,1024,1024,512,512,33],KEEP=true,N=()=>10;
+function draw(){clear(sv);const X=i=>62+i*62,H=w=>Math.max(4,w/4096*170);let s=0,tot=0;for(let i=1;i<10;i++)tot+=W[i-1]*W[i]+W[i];
+ for(let i=1;i<=Math.min(k,9);i++)s+=W[i-1]*W[i]+W[i];
+ T(k==0?'输入 1026 = 64 运动 token + 32 意图 token + 930 本体感知':k<=9?`第 ${k} 层：${W[k-1]} → ${W[k]}，累计 ${(s/1e6).toFixed(1)} 百万参数（${(100*s/tot).toFixed(0)}%）`:'29 个关节的目标角交给 PD；20 毫秒后再来一遍',340,28,'middle',null,17,600);
+ W.forEach((w,i)=>{const on=i<=k;if(i){L(X(i-1)+12,170-H(W[i-1])/2,X(i)-12,170-H(w)/2,on?'var(--accent)':'var(--line)',1.2);L(X(i-1)+12,170+H(W[i-1])/2,X(i)-12,170+H(w)/2,on?'var(--accent)':'var(--line)',1.2)}
+  if(i==0){const p=[[64,'var(--accent)'],[32,'var(--warm)'],[930,'var(--teal)']];let y=170-H(w)/2;p.forEach(([n,c])=>{const h=H(w)*n/1026;R(X(0)-12,y,24,h,c);y+=h})}else R(X(i)-12,170-H(w)/2,24,H(w),i==k?'var(--warm)':on?'var(--accent)':'var(--bg)',on?null:'var(--line)');
+  T(w,X(i),278,'middle',on?null:'var(--muted)',13,i==k?700:400)});
+ R(40,306,600,10,'var(--line)');R(40,306,600*s/tot,10,'var(--warm)');T('参数进度',40,338,'start','var(--muted)',12);T((tot/1e6).toFixed(2)+' 百万',640,338,'end','var(--muted)',12);if(k==10)T('每层之后都过 SiLU，最后一层不过',340,338,'middle','var(--muted)',13)}
+
+let k=0;function reset(){k=0;draw()}function next(){if(k>=N())return false;k++;draw();return true}
+document.querySelectorAll('input[type=range]').forEach(e=>e.oninput=()=>{ANIM.stop();$(e.id+'v').textContent=e.value;if(!KEEP)k=N();draw()});
+
+setupPlayer({captureSeed:1,reset,next},900);
+</script><a href="https://wikieden.github.io/ai-books/" style="position:fixed;right:12px;bottom:12px;z-index:99;padding:4px 10px;border-radius:14px;background:rgba(127,127,127,.18);color:inherit;font:13px/1.6 system-ui,sans-serif;text-decoration:none">← 全部讲义书</a>
+</body></html>

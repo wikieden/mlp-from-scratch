@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh"><head><meta name="description" content="历史窗口：拼成固定长度的输入 · 输入怎么拼、输出怎么用：把机器人变成一串数：《从零读懂 MLP》第 3 章 · 输入怎么拼、输出怎么用：把机器人变成一串数的可交互动画，可以播放自动演示、单步推进、拖动参数看结果怎么变。">
+<link rel="canonical" href="https://wikieden.github.io/mlp-from-scratch/animations/03-inputs-outputs.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="wikieden">
+<meta property="og:title" content="历史窗口：拼成固定长度的输入 · 输入怎么拼、输出怎么用：把机器人变成一串数 · 从零读懂 MLP">
+<meta property="og:description" content="历史窗口：拼成固定长度的输入 · 输入怎么拼、输出怎么用：把机器人变成一串数：《从零读懂 MLP》第 3 章 · 输入怎么拼、输出怎么用：把机器人变成一串数的可交互动画，可以播放自动演示、单步推进、拖动参数看结果怎么变。">
+<meta property="og:url" content="https://wikieden.github.io/mlp-from-scratch/animations/03-inputs-outputs.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://wikieden.github.io/mlp-from-scratch/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="历史窗口：拼成固定长度的输入 · 输入怎么拼、输出怎么用：把机器人变成一串数 · 从零读懂 MLP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://wikieden.github.io/mlp-from-scratch/og.png">
+<meta name="twitter:title" content="历史窗口：拼成固定长度的输入 · 输入怎么拼、输出怎么用：把机器人变成一串数 · 从零读懂 MLP">
+<meta name="twitter:description" content="历史窗口：拼成固定长度的输入 · 输入怎么拼、输出怎么用：把机器人变成一串数：《从零读懂 MLP》第 3 章 · 输入怎么拼、输出怎么用：把机器人变成一串数的可交互动画，可以播放自动演示、单步推进、拖动参数看结果怎么变。">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"LearningResource","name":"历史窗口：拼成固定长度的输入 · 输入怎么拼、输出怎么用：把机器人变成一串数","url":"https://wikieden.github.io/mlp-from-scratch/animations/03-inputs-outputs.html","description":"历史窗口：拼成固定长度的输入 · 输入怎么拼、输出怎么用：把机器人变成一串数：《从零读懂 MLP》第 3 章 · 输入怎么拼、输出怎么用：把机器人变成一串数的可交互动画，可以播放自动演示、单步推进、拖动参数看结果怎么变。","learningResourceType":"interactive simulation","inLanguage":"zh-CN","isPartOf":{"@id":"https://wikieden.github.io/mlp-from-scratch/#book"},"author":{"@id":"https://wikieden.github.io/#person"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"讲义书合集","item":"https://wikieden.github.io/ai-books/"},{"@type":"ListItem","position":2,"name":"从零读懂 MLP","item":"https://wikieden.github.io/mlp-from-scratch/"},{"@type":"ListItem","position":3,"name":"动画","item":"https://wikieden.github.io/mlp-from-scratch/animations/"},{"@type":"ListItem","position":4,"name":"历史窗口：拼成固定长度的输入 · 输入怎么拼、输出怎么用：把机器人变成一串数"}]}]}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>交互动画：历史窗口：拼成固定长度的输入 · 输入怎么拼、输出怎么用：把机器人变成一串数 · 从零读懂 MLP</title><link rel="stylesheet" href="anim.css"></head>
+<body><main>
+<h1>第 3 章 · 历史窗口：拼成固定长度的输入</h1>
+<p class="sub">配套讲义：<a href="../lessons/03-inputs-outputs.html">第 3 章 · 输入怎么拼、输出怎么用：把机器人变成一串数</a>。关节角随时间变化。每走一步，窗口往前滑一格，最旧的一帧挤出去。</p>
+<div class="panel"><svg id="sv" viewBox="0 0 680 340"></svg></div>
+<div class="row"><button id="play">▶ 播放</button><button id="step">→ 单步</button><button id="reset">↺ 从头开始</button></div>
+<div class="row"><label for="h">看几步历史</label><input type="range" id="h" min="1" max="10" step="1" value="5"><span id="hv">5</span></div><p class="note">看点：① 窗口滑动，但输入的总长度始终不变；② 拖成 1 步：只剩一个点，看不出在往上还是往下；③ 7 关节机械臂的输入长度 = 14 × 步数 + 3。</p>
+</main><script src="anim.js"></script><script>
+const sv=$('sv');const V=i=>+$(i).value;
+function R(x,y,w,h,f,s,op){return el('rect',{x,y,width:Math.max(w,.5),height:Math.max(h,.5),rx:4,fill:f||'none',stroke:s||'none',opacity:op??1},sv)}
+function T(s,x,y,a,c,sz,w){const e=txt(s,{x,y,'text-anchor':a||'start'},sv);e.style.fill=c||'var(--text)';if(sz)e.style.fontSize=sz+'px';if(w)e.style.fontWeight=w;return e}
+function C(x,y,r,f,s,op){return el('circle',{cx:x,cy:y,r,fill:f,stroke:s||'none','stroke-width':1.6,opacity:op??1},sv)}
+function L(x1,y1,x2,y2,c,w,d,op){return el('line',{x1,y1,x2,y2,stroke:c,'stroke-width':w||1.5,'stroke-dasharray':d||'',opacity:op??1},sv)}
+function P(p,c,w,d){return el('polyline',{points:p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' '),fill:'none',stroke:c,'stroke-width':w||2,'stroke-dasharray':d||''},sv)}
+function A(x1,y1,x2,y2,c,w){L(x1,y1,x2,y2,c,w||1.8);const a=Math.atan2(y2-y1,x2-x1),h=8;el('polygon',{points:[[x2,y2],[x2-h*Math.cos(a-.42),y2-h*Math.sin(a-.42)],[x2-h*Math.cos(a+.42),y2-h*Math.sin(a+.42)]].map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' '),fill:c},sv)}
+const F=(v,n)=>String(parseFloat((+v).toFixed(n??2))+0).replace('-','−');
+const KEEP=true,N=()=>20;const q=i=>.5*Math.sin(i*.35)+.12*Math.sin(i*.9);
+function draw(){clear(sv);const H=V('h'),t=9+k,X=i=>40+i*20.6,Y=v=>112-v*95;T(`现在第 ${t} 步，输入 = 14 × ${H} + 3 = ${14*H+3} 个数`,340,24,'middle',null,17,600);
+ R(X(t-H+1)-9,42,(H-1)*20.6+18,142,'var(--accent-bg)');P([...Array(30).keys()].map(i=>[X(i),Y(q(i))]),'var(--line)',2);
+ for(let i=0;i<30;i++){const on=i<=t&&i>t-H;C(X(i),Y(q(i)),on?5.5:3,on?'var(--accent)':i<=t?'var(--muted)':'var(--line)')}
+ T('窗口',X(t-H+1)-9,200,'start','var(--accent)',12);T('时间 →',640,204,'end','var(--muted)',12);
+ const w=Math.min(56,580/(H+1)-4);let x=40;for(let j=0;j<H;j++){R(x,238,w/2-1,44,'var(--accent)',null,.35+.65*(j+1)/H);R(x+w/2+1,238,w/2-1,44,'var(--warm)',null,.35+.65*(j+1)/H);T(j==H-1?'现在':'−'+(H-1-j),x+w/2,300,'middle','var(--muted)',12);x+=w+4}
+ R(x+6,238,40,44,'var(--teal)');T('目标',x+26,300,'middle','var(--muted)',12);T('送进 MLP 的一长串数：蓝 = 7 个角度，橙 = 7 个角速度，绿 = 3 个目标坐标',40,226,'start','var(--muted)',13);
+ if(k>0)T('最旧的一帧挤出去了',40,326,'start','var(--warm)',13)}
+
+let k=0;function reset(){k=0;draw()}function next(){if(k>=N())return false;k++;draw();return true}
+document.querySelectorAll('input[type=range]').forEach(e=>e.oninput=()=>{ANIM.stop();$(e.id+'v').textContent=e.value;if(!KEEP)k=N();draw()});
+
+setupPlayer({captureSeed:1,reset,next},500);
+</script><a href="https://wikieden.github.io/ai-books/" style="position:fixed;right:12px;bottom:12px;z-index:99;padding:4px 10px;border-radius:14px;background:rgba(127,127,127,.18);color:inherit;font:13px/1.6 system-ui,sans-serif;text-decoration:none">← 全部讲义书</a>
+</body></html>

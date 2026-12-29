@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 5 章 · 训练：算差多少，看往哪拧，拧一小步 · 从零读懂 MLP</title>
+<meta name="description" content="几千万个权重一开始都是随机数，它们怎么自己变对？（《从零读懂 MLP》第 5 章）">
+<link rel="canonical" href="https://wikieden.github.io/mlp-from-scratch/lessons/05-gradient-descent.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="wikieden">
+<meta property="og:title" content="第 5 章 · 训练：算差多少，看往哪拧，拧一小步 · 从零读懂 MLP">
+<meta property="og:description" content="几千万个权重一开始都是随机数，它们怎么自己变对？（《从零读懂 MLP》第 5 章）">
+<meta property="og:url" content="https://wikieden.github.io/mlp-from-scratch/lessons/05-gradient-descent.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://wikieden.github.io/mlp-from-scratch/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="第 5 章 · 训练：算差多少，看往哪拧，拧一小步 · 从零读懂 MLP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://wikieden.github.io/mlp-from-scratch/og.png">
+<meta name="twitter:title" content="第 5 章 · 训练：算差多少，看往哪拧，拧一小步 · 从零读懂 MLP">
+<meta name="twitter:description" content="几千万个权重一开始都是随机数，它们怎么自己变对？（《从零读懂 MLP》第 5 章）">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","@id":"https://wikieden.github.io/mlp-from-scratch/lessons/05-gradient-descent.html#article","headline":"第 5 章 · 训练：算差多少，看往哪拧，拧一小步","url":"https://wikieden.github.io/mlp-from-scratch/lessons/05-gradient-descent.html","description":"几千万个权重一开始都是随机数，它们怎么自己变对？（《从零读懂 MLP》第 5 章）","inLanguage":"zh-CN","image":"https://wikieden.github.io/mlp-from-scratch/og.png","dateModified":"2026-12-26","author":{"@id":"https://wikieden.github.io/#person"},"publisher":{"@id":"https://wikieden.github.io/#person"},"isPartOf":{"@id":"https://wikieden.github.io/mlp-from-scratch/#book"},"mainEntityOfPage":"https://wikieden.github.io/mlp-from-scratch/lessons/05-gradient-descent.html"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"讲义书合集","item":"https://wikieden.github.io/ai-books/"},{"@type":"ListItem","position":2,"name":"从零读懂 MLP","item":"https://wikieden.github.io/mlp-from-scratch/"},{"@type":"ListItem","position":3,"name":"第 5 章 · 训练：算差多少，看往哪拧，拧一小步"}]}]}</script>
+<script>(function(){try{var d=document.documentElement,t=localStorage.getItem("ab-theme"),f=localStorage.getItem("ab-fs");if(t)d.dataset.theme=t;if(f)d.dataset.fs=f}catch(e){}})();</script>
+<style>:root{--sans:-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif;--serif:"Songti SC","Noto Serif SC","Source Han Serif SC","STSong",Georgia,serif;--mono:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
+:root{--bg:#f7f5ef;--fg:#1c1b19;--mute:#6b665c;--line:#e2dccf;--card:#fffdf8;--acc:#a8432a;--acc2:#2b5f8a;--code:#efebe1;--quote:#f1ece0;--fs:16px}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#161513;--fg:#ebe6da;--mute:#a39d90;--line:#2f2c27;--card:#1c1b18;--acc:#e0896d;--acc2:#7fb0d8;--code:#23211d;--quote:#201e1a}}
+:root[data-theme="light"]{--bg:#f7f5ef;--fg:#1c1b19;--mute:#6b665c;--line:#e2dccf;--card:#fffdf8;--acc:#a8432a;--acc2:#2b5f8a;--code:#efebe1;--quote:#f1ece0}
+:root[data-theme="dark"]{--bg:#161513;--fg:#ebe6da;--mute:#a39d90;--line:#2f2c27;--card:#1c1b18;--acc:#e0896d;--acc2:#7fb0d8;--code:#23211d;--quote:#201e1a}
+:root[data-theme="sepia"]{--bg:#f4ecdc;--fg:#3b3127;--mute:#7a6a58;--line:#e0d3ba;--card:#faf4e8;--acc:#9c4a26;--acc2:#3d6a8a;--code:#ebe0c9;--quote:#efe5d2}
+:root[data-theme="green"]{--bg:#e3eddf;--fg:#22301f;--mute:#566650;--line:#c9d8c3;--card:#eef5eb;--acc:#8a3f22;--acc2:#2e6b4f;--code:#d6e4d0;--quote:#dae7d5}
+:root[data-theme="navy"]{--bg:#0f1a2b;--fg:#dde6f3;--mute:#93a4bd;--line:#23324a;--card:#15233a;--acc:#f0a07a;--acc2:#6cc4ff;--code:#1a2a44;--quote:#16243b}
+:root[data-fs="s"]{--fs:15px}
+:root[data-fs="m"]{--fs:16px}
+:root[data-fs="l"]{--fs:18px}
+:root[data-fs="xl"]{--fs:20px}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs)/1.75 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif}
+a{color:var(--acc)}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header.top .in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;font-size:14px}
+header.top .brand{font-weight:600;color:var(--fg);text-decoration:none;margin-right:auto}
+header.top a{text-decoration:none}
+.prefs{display:inline-flex;gap:4px;align-items:center}
+.prefs button,.prefs select,#nav-toggle{font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:24px 16px 72px;overflow-wrap:anywhere}
+h1{font-size:1.75em;line-height:1.35;margin:8px 0 16px} h2{font-size:1.375em;margin:40px 0 12px;padding-top:8px;border-top:1px solid var(--line)} h3{font-size:1.125em;margin:28px 0 8px}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1180px;margin:0 auto}
+.layout main{margin:0;max-width:880px}
+nav.side{position:sticky;top:49px;align-self:start;max-height:calc(100vh - 49px);overflow-y:auto;padding:20px 8px 40px 16px;border-right:1px solid var(--line);font-size:14px;line-height:1.5}
+nav.side .h{font-weight:600;color:var(--mute);margin:4px 8px 8px;font-size:13px}
+nav.side a{display:block;padding:5px 8px;border-radius:6px;color:var(--fg);text-decoration:none}
+nav.side a:hover{background:var(--code)} nav.side a.cur{background:var(--quote);color:var(--acc);font-weight:600}
+nav.side a .n{color:var(--mute);margin-right:6px;font-variant-numeric:tabular-nums}
+#nav-toggle{display:none}
+@media (max-width:960px){.layout{display:block} nav.side{display:none;position:fixed;z-index:6;top:49px;left:0;bottom:0;width:min(300px,85vw);max-height:none;background:var(--bg);box-shadow:2px 0 12px rgba(0,0,0,.2)} nav.side.open{display:block} #nav-toggle{display:inline-block}}
+.run{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin:4px 0 12px}
+.run details{flex-basis:100%;margin:6px 0 0;font-size:.94em}
+img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff}
+blockquote{margin:16px 0;padding:10px 16px;background:var(--quote);border-left:3px solid var(--acc);border-radius:4px;color:var(--mute)}
+blockquote p{margin:4px 0}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto} pre code{padding:0;background:none}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;margin:12px 0;font-size:.94em}
+th,td{border:1px solid var(--line);padding:6px 10px;vertical-align:top} th{background:var(--code)}
+details{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0;background:var(--card)}
+details[open]{padding-bottom:10px} summary{cursor:pointer;color:var(--acc);font-weight:500}
+mjx-container{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.btn{display:inline-block;margin:4px 8px 4px 0;padding:6px 14px;border:1px solid var(--acc);border-radius:999px;text-decoration:none;font-size:14px}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:16px 0}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none}
+.card:hover{border-color:var(--acc)} .card img{border:0;border-bottom:1px solid var(--line);border-radius:0;aspect-ratio:16/10;object-fit:contain;width:100%}
+.card .no{color:var(--mute);font-size:13px;padding:8px 12px 0} .card .t{padding:0 12px 12px;font-weight:500;line-height:1.5}
+.lead{font-size:1.06em;color:var(--mute)}
+footer{max-width:860px;margin:0 auto;padding:0 16px 40px;color:var(--mute);font-size:13px}
+.layout.has-toc{grid-template-columns:250px minmax(0,1fr) 210px;max-width:1340px}
+aside.otoc{position:sticky;top:49px;align-self:start;max-height:calc(100vh - 49px);overflow-y:auto;padding:28px 14px 40px 16px;border-left:1px solid var(--line);font-size:13px;line-height:1.5}
+aside.otoc .h{font-weight:600;color:var(--mute);font-size:12px;letter-spacing:.08em;margin:0 0 8px}
+aside.otoc a{display:block;padding:3px 0 3px 10px;color:var(--mute);text-decoration:none;border-left:2px solid transparent;margin-left:-2px}
+aside.otoc a:hover{color:var(--acc)} aside.otoc a.on{color:var(--acc);border-left-color:var(--acc)}
+aside.otoc .sep{margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
+@media (max-width:1240px){.layout.has-toc{grid-template-columns:250px minmax(0,1fr)} aside.otoc{display:none}}
+main>h1+blockquote,main>h1+.run+blockquote{border-left:0;border-top:1px solid var(--fg);border-bottom:1px solid var(--line);padding:10px 0;font-size:.95em}
+nav.side a.cur{background:none;box-shadow:inset 2px 0 0 var(--acc);border-radius:0}
+
+body{font-family:var(--sans)}
+h1,h2,h3,header.top .brand{font-family:var(--serif)}
+h1{font-weight:700;letter-spacing:-.005em}
+h2{border-top:0;border-bottom:1px solid var(--line);padding:0 0 6px}
+.kick{font:600 12px/1.4 var(--sans);letter-spacing:.12em;color:var(--acc);text-transform:uppercase}
+.btn{border-radius:3px}
+.btn.p{background:var(--acc);color:var(--bg)!important}
+blockquote{background:none;border-left:2px solid var(--acc);border-radius:0}
+details{border-radius:4px}
+.card{border-radius:4px}
+.tag{display:inline-block;font:500 11.5px/1.5 var(--sans);padding:0 8px;border-radius:2px;border:1px solid var(--line);color:var(--mute);margin-right:4px;vertical-align:1px}
+.tag.hot{border-color:var(--acc);color:var(--acc)} .tag.focus{border-color:var(--acc2);color:var(--acc2)}
+
+.wk-nav{background:var(--card);border-bottom:1px solid var(--line);font-size:13px;line-height:1.4}
+.wk-nav .wk-in{max-width:1180px;margin:0 auto;padding:6px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+.wk-nav a{color:var(--fg);text-decoration:none}
+.wk-nav a:hover{color:var(--acc)}
+.wk-nav .wk-home{font-weight:700;letter-spacing:.02em}
+.wk-nav .wk-home::before{content:"◆ ";color:var(--acc)}
+.wk-nav .wk-links{display:flex;flex-wrap:wrap;gap:2px 12px}
+.wk-nav .wk-links a.on{color:var(--acc);font-weight:600}
+.wk-nav .wk-crumbs{color:var(--mute);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 160px}
+.wk-nav .wk-crumbs a{color:var(--mute)} .wk-nav .wk-crumbs a:hover{color:var(--acc)}
+.wk-nav .wk-crumbs .sep{margin:0 5px;opacity:.6}
+.wk-gh{display:inline-flex;gap:6px;align-items:center;margin-left:auto}
+.wk-gh img{display:block;height:20px;border:0;border-radius:0;background:none}
+.wk-foot{max-width:860px;margin:32px auto 8px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);
+ display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:14px}
+.wk-foot .wk-q{font-weight:600;margin-right:4px}
+.wk-foot a{text-decoration:none}
+.wk-foot .wk-gh{margin-left:0}
+@media (max-width:640px){.wk-nav .wk-crumbs{flex-basis:100%;order:3}.wk-gh{margin-left:0}}
+</style>
+<script>window.MathJax={tex:{inlineMath:[["\\(","\\)"]],displayMath:[["\\[","\\]"],["$$","$$"]],processEscapes:true,processEnvironments:true}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+</head><body>
+<nav class="wk-nav" aria-label="全站导航"><div class="wk-in"><a class="wk-home" href="https://wikieden.github.io/" title="回到个人主页">wikieden</a><span class="wk-links"><a href="https://wikieden.github.io/ai-books/" class="on">知识</a><a href="https://wikieden.github.io/ai-books/routes/">路线</a><a href="https://wikieden.github.io/ai-books/graph/">图谱</a><a href="https://wikieden.github.io/ai-books/radar/">研究</a><a href="https://wikieden.github.io/projects/">工程</a><a href="https://wikieden.github.io/#about">关于</a></span><span class="wk-crumbs"><a href="https://wikieden.github.io/ai-books/">知识</a><span class="sep">/</span><a href="../index.html">从零读懂 MLP</a><span class="sep">/</span><span>第 5 章 · 训练：算差多少，看往哪拧，拧一小步</span></span><span class="wk-gh"><a href="https://github.com/wikieden/mlp-from-scratch" title="在 GitHub 上给 mlp-from-scratch 点星"><img src="https://img.shields.io/github/stars/wikieden/mlp-from-scratch?style=social&amp;label=Star" alt="Star" loading="lazy"></a><a href="https://github.com/wikieden" title="在 GitHub 上关注 wikieden"><img src="https://img.shields.io/github/followers/wikieden?style=social&amp;label=Follow" alt="Follow" loading="lazy"></a></span></div></nav>
+<header class="top"><div class="in">
+<button type="button" id="nav-toggle" aria-label="打开章节列表">☰ 章节</button><a class="brand" href="../index.html">从零读懂 MLP</a>
+<a href="../lessons/index.html">讲义目录</a>
+<a href="../animations/index.html">动画</a>
+<a href="../review.html">复习卡片</a>
+<a href="../lessons/appendix-glossary.html">缩写表</a>
+<a href="https://wikieden.github.io/ai-books/glossary.html">全局词汇</a>
+<a href="https://wikieden.github.io/ai-books/routes/">学习路线</a>
+<a href="https://wikieden.github.io/ai-books/">← 全部讲义书</a>
+<span class="prefs" title="字号与主题"><button type="button" data-fs-step="-1" aria-label="字号变小">A−</button><button type="button" data-fs-step="1" aria-label="字号变大">A+</button><select id="ab-theme" aria-label="主题色"><option value="">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option><option value="sepia">米黄护眼</option><option value="green">豆沙绿护眼</option><option value="navy">夜蓝</option></select></span>
+</div></header>
+<div class="layout has-toc"><nav class="side" aria-label="章节"><div class="h">从零读懂 MLP</div><a href="index.html">讲义目录</a><a href="01-layer.html"><span class="n">1</span>一层 MLP：加权求和，再过一道门</a><a href="02-activation.html"><span class="n">2</span>为什么要有激活函数：没有它，叠一百层也等于一层</a><a href="03-inputs-outputs.html"><span class="n">3</span>输入怎么拼、输出怎么用：把机器人变成一串数</a><a href="04-parameters.html"><span class="n">4</span>数参数、数计算量：两边都宽的那一层最贵</a><a href="05-gradient-descent.html" class="cur"><span class="n">5</span>训练：算差多少，看往哪拧，拧一小步</a><a href="06-backprop.html"><span class="n">6</span>反向传播：出了错，每个权重该负多少责任</a><a href="07-train-arm.html"><span class="n">7</span>完整训练一次：让 MLP 学会伸手</a><a href="08-supersonic.html"><span class="n">8</span>真实机器人里的 MLP：拆开 SuperSONIC 的控制器</a><a href="appendix-glossary.html">附录 · 缩写与术语表</a></nav><main>
+<h1 id="5">第 5 章 · 训练：算差多少，看往哪拧，拧一小步</h1><div class="run"><a class="btn" href="../animations/05-gradient-descent.html">▶ 打开本章可交互动画</a><a class="btn" href="https://colab.research.google.com/github/wikieden/mlp-from-scratch/blob/main/code/notebooks/ch05_gradient_descent.ipynb" target="_blank" rel="noopener">在 Colab 运行本章代码</a><a class="btn" href="../code/notebooks/ch05_gradient_descent.ipynb" download>下载 notebook</a><details><summary>本地运行</summary><pre><code>git clone https://github.com/wikieden/mlp-from-scratch
+cd mlp-from-scratch/code/notebooks
+pip install jupyterlab torch numpy
+jupyter lab ch05_gradient_descent.ipynb</code></pre><p>也可以下载后直接用 VS Code 打开 .ipynb 运行。需要 GPU 的章节在 Colab 里选「代码执行程序 → 更改运行时类型 → GPU」。</p></details></div>
+<blockquote>
+<p>本章回答：几千万个权重一开始都是随机数，它们怎么自己变对？<br />
+讲解日期：2026-12-26 · 上一章：<a href="../lessons/04-parameters.html">第 4 章 数参数、数计算量</a> · 下一章：<a href="../lessons/06-backprop.html">第 6 章 反向传播</a><br />
+对应原文：SuperSONIC 表 28，SS L5655–L5660（学习率）<br />
+本章缩写：lr = learning rate（学习 / 率）；MSE = Mean Squared Error（均方 / 误差：差的平方取平均）。全部缩写见 <a href="../lessons/appendix-glossary.html">附录 · 缩写与术语表</a></p>
+</blockquote>
+<h2 id="_1">讲解</h2>
+<p>本章只看<strong>一个权重</strong>：网络简化成 <code>y = w·x</code>。输入 <code>x = 2</code>，正确答案是 10，现在 <code>w = 3</code>。</p>
+<p><strong>类比：调淋浴水温。</strong> 先试一下水温，看差多少，判断旋钮该往哪边拧，拧一小步，再试。训练就是把这四个动作重复很多遍。</p>
+<h3 id="2026-12-26">第一步：损失：错得多厉害（2026-12-26）</h3>
+<p><code>L = (y − t)²</code> [L 等于括号 y 减 t 的平方]</p>
+<ul>
+<li><code>L</code>：损失（loss），越小越好。</li>
+<li><code>y</code>：网络的输出；<code>t</code>：正确答案（target，目标）。</li>
+</ul>
+<p><strong>例子</strong>：输出 <code>3 × 2 = 6</code>，误差 <code>6 − 10 = −4</code>，损失 <code>(−4)² = 16</code>。</p>
+<p>为什么要平方？偏大偏小都算错，平方以后都是正数；而且错得越多，罚得越重。</p>
+<h3 id="2026-12-26_1">第二步：梯度：往哪边拧，多敏感（2026-12-26）</h3>
+<p><strong>类比：蒙着眼站在山坡上。</strong> 脚往旁边探一小步，感觉高了还是低了，就知道哪边是下坡。</p>
+<p>梯度（gradient）回答：<strong>w 增加一点点，损失变化得多快？</strong> 真的动一点试试，把 w 增加 0.001：</p>
+<ul>
+<li>损失从 16 变成 <code>(3.001 × 2 − 10)² ≈ 15.984</code>，少了约 0.016。</li>
+<li><code>−0.016 / 0.001 ≈ −16</code>。</li>
+</ul>
+<p>不用每次都试，有现成的公式：</p>
+<p><code>g = 2·(y − t)·x</code> [g 等于 2 乘括号 y 减 t，再乘 x]</p>
+<p><code>2 × (−4) × 2 = −16</code>，和试出来的一样。</p>
+<ul>
+<li><strong>符号管方向</strong>：负数说明增大 w，损失会下降，所以要往大调。</li>
+<li><strong>大小管敏感程度</strong>：数越大，这个权重对错误的影响越大。</li>
+<li><strong>为什么要乘 x</strong>：输入越大，动一点 w 的影响越大。输入是 0，这个权重这次就没有责任。</li>
+</ul>
+<p><img alt="损失是一个碗" src="../figures/05-gd-bowl.png" /></p>
+<p><em>图 5-1 · 横轴是权重，纵轴是损失。橙线是 w = 3 处的斜率，绿箭头是这一步走的距离。</em></p>
+<h3 id="2026-12-26_2">第三步：更新：反着梯度走一小步（2026-12-26）</h3>
+<p><code>新 w = 旧 w − lr × g</code> [新 w 等于旧 w 减学习率乘梯度]</p>
+<p>学习率取 0.1：<code>3 − 0.1 × (−16) = 4.6</code>。</p>
+<p>再算一遍：输出 <code>4.6 × 2 = 9.2</code>，离 10 近多了；损失从 16 降到 0.64。</p>
+<p><strong>一句话</strong>：梯度指向上坡，所以要减。</p>
+<h3 id="2026-12-26_3">第四步：学习率：步子迈多大（2026-12-26）</h3>
+<p>换一个例子看：<code>x = 1</code>，答案 5，从 <code>w = 0</code> 出发，连走 6 步。</p>
+<table>
+<thead>
+<tr>
+<th>学习率</th>
+<th>w 的变化</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.02</td>
+<td>0 → 0.2 → 0.39 → … → 1.09</td>
+<td>太慢</td>
+</tr>
+<tr>
+<td>0.3</td>
+<td>0 → 3 → 4.2 → 4.68 → … → 4.98</td>
+<td>很快到 5 附近</td>
+</tr>
+<tr>
+<td>0.9</td>
+<td>0 → 9 → 1.8 → 7.56 → … → 3.69</td>
+<td>来回跳，慢慢收</td>
+</tr>
+<tr>
+<td>1.1</td>
+<td>0 → 11 → −2.2 → 13.64 → … → −9.93</td>
+<td>越跳越远</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="四种学习率" src="../figures/05-gd-lr.png" /></p>
+<p><em>图 5-2 · 同一个碗，步子大小不同，结果完全不同。</em></p>
+<p>真实训练里，学习率是最先要调的超参数（hyperparameter，由人设定、不靠训练学出来的数）。SuperSONIC 从 <code>2 × 10⁻⁵</code> 开始，在 <code>2 × 10⁻⁶</code> 到 <code>2 × 10⁻⁴</code> 之间自动调（SS L5655–L5660）。别拿它和这里的 0.3 直接比：网络、损失和优化器都不同。</p>
+<p><strong>一句话</strong>：太小走不动，太大会跳飞。</p>
+<h3 id="2026-12-26_4">第五步：从一个权重到几千万个（2026-12-26）</h3>
+<ul>
+<li><strong>每个权重都有自己的梯度</strong>，同时各挪一小步。</li>
+<li><strong>每次看一小批数据</strong>（mini-batch，小 / 批），把损失取平均。只看一条容易被带偏，全看又太慢。</li>
+<li><strong>怎么快速算出几千万个梯度</strong>，靠反向传播，下一章讲。</li>
+</ul>
+<p><strong>场景代码</strong>：PyTorch 里，每一步就是这五行。这段正好重做上面的例子：</p>
+<pre><code class="language-python">w = torch.tensor(3.0, requires_grad=True)     # 告诉框架：这个数要算梯度
+opt = torch.optim.SGD([w], lr=0.1)            # 优化器：负责“新 w = 旧 w − lr × 梯度”
+
+loss = (w * 2 - 10) ** 2                      # 第一步：损失 16
+opt.zero_grad()                               # 清掉上一次的梯度
+loss.backward()                               # 第二步：算出 w.grad = −16
+opt.step()                                    # 第三步：w 变成 4.6
+</code></pre>
+<p>SGD 是 Stochastic Gradient Descent（随机 / 梯度 / 下降），也就是最朴素的更新方法。</p>
+<h3 id="_2">动画演示：小球下山</h3>
+<p><img alt="小球下山" src="../animations/05-gradient-descent.gif" /></p>
+<p>可交互版：<a href="../animations/05-gradient-descent.html">animations/05-gradient-descent.html</a>（滑块调学习率；用的是第四步的例子）</p>
+<p><strong>怎么看</strong>：</p>
+<ol>
+<li>紫线是当前的斜率，越靠近碗底越平（第二步）。</li>
+<li>学习率没变，步子却自己变小了。想一想为什么，再去做题 1 的第 3 问。</li>
+<li>把学习率拖到 1 以上，看小球怎么跳飞（第四步）。</li>
+</ol>
+<h2 id="_3">练习与作答记录</h2>
+<p><strong>题 1</strong>（第二、三步）：从 <code>w = 4.6</code> 接着再调一步，<code>x = 2</code>，正确答案 10，学习率 0.1。</p>
+<ol>
+<li>梯度是多少？</li>
+<li>新的 w 是多少？</li>
+<li>这次 w 的变化比上一步大还是小？你觉得为什么？</li>
+</ol>
+<p>（2026-12-26 出题，还没作答。）</p>
+<p><strong>题 2</strong>（第二步）：输入 <code>x = 0</code> 时，这个权重的梯度是多少？这说明什么？</p>
+<p><strong>题 3</strong>（第四步）：训练时损失先降了一会儿，然后突然变成几万。最先该怀疑什么？</p>
+<h2 id="_4">口诀</h2>
+<blockquote>
+<p>先量差多少，再问往哪倒；<br />
+反着坡走一小步，步子别太大也别小。</p>
+</blockquote>
+<h2 id="_5">本章复习卡片</h2>
+<p>MP09、MP10</p>
+<h2 id="_6">附录 · 延伸阅读</h2>
+<blockquote>
+<p>留给以后深入学习用，不影响本章主线。★ 是建议先读的。</p>
+</blockquote>
+<h3 id="_7">推荐阅读</h3>
+<table>
+<thead>
+<tr>
+<th>读什么</th>
+<th>读哪里</th>
+<th>读它为了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>★ 3Blue1Brown 神经网络系列视频</td>
+<td>第 2 集 "Gradient descent, how neural networks learn"</td>
+<td>把"下山"看成画面</td>
+</tr>
+<tr>
+<td>《超越 Transformer》</td>
+<td><a href="https://wikieden.github.io/beyond-transformer/lessons/03-optimizers.html">第 3 章 优化器</a></td>
+<td>从 SGD 走到 Adam、AdamW</td>
+</tr>
+<tr>
+<td>《数学与实验统计》</td>
+<td><a href="https://wikieden.github.io/math-and-eval-stats/lessons/14-unconstrained-optimization.html">第 14 章 无约束优化</a></td>
+<td>步长上限的推导</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_8">数学原理</h3>
+<ul>
+<li><strong>导数</strong>：<code>(y − t)²</code> 对 y 求导得 <code>2·(y − t)</code>；y 对 w 求导得 x；两个相乘就是梯度，这叫链式法则。</li>
+<li><strong>步长上限</strong>：第四步的例子里，每走一步，离最低点的距离乘 <code>1 − 2·lr</code>。它的绝对值小于 1 才会收敛，所以 lr 要小于 1。</li>
+</ul>
+<h3 id="_9">公式清单</h3>
+<table>
+<thead>
+<tr>
+<th>公式</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>L = (y − t)²</code></td>
+<td>损失</td>
+</tr>
+<tr>
+<td><code>g = 2·(y − t)·x</code></td>
+<td>对 w 的梯度</td>
+</tr>
+<tr>
+<td><code>新 w = 旧 w − lr × g</code></td>
+<td>更新</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_10">代码对照：把本章的数字用代码算一遍</h3>
+<blockquote>
+<p>用 Python + NumPy（Numerical Python：数值 / Python）把讲过的数算一遍，不算没作答的练习。代码在仓库本地 <code>mlp-basics/solutions/chapter-code/ch05_gradient_descent.py</code>，测试在 <code>tests/test_all.py</code>，notebook 在 <code>notebooks/ch05_gradient_descent.ipynb</code>。普通电脑就能跑，不需要 GPU：</p>
+<pre><code class="language-bash">cd mlp-basics/solutions/chapter-code
+uv run python ch05_gradient_descent.py   # 一步一步打印
+uv run pytest -q
+</code></pre>
+</blockquote>
+<p><strong>讲义 ↔ 代码</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>讲义</th>
+<th>公式</th>
+<th>写法</th>
+<th>跑出来</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一步</td>
+<td><code>(y − t)²</code></td>
+<td><code>loss(3, 2, 10)</code></td>
+<td>16</td>
+</tr>
+<tr>
+<td>第二步</td>
+<td><code>2·(y − t)·x</code></td>
+<td><code>grad(3, 2, 10)</code></td>
+<td>−16，和"真的动一点"一致</td>
+</tr>
+<tr>
+<td>第三步</td>
+<td><code>w − lr × g</code></td>
+<td><code>step(3, 2, 10, 0.1)</code></td>
+<td>4.6，损失 0.64</td>
+</tr>
+<tr>
+<td>第四步</td>
+<td>连走 6 步</td>
+<td><code>descend(0, 1, 5, lr, 6)</code></td>
+<td>见第四步的表</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键几行</strong>：</p>
+<pre><code class="language-python">g = 2 * (w * x - target) * x   # 梯度：误差 × 输入
+w = w - lr * g                 # 反着梯度走
+</code></pre>
+<p><strong>代码里才看得到的 2 件事</strong>：</p>
+<ul>
+<li>核对梯度时两边各动一点（<code>w + h</code> 和 <code>w − h</code>），比只动一边准得多。</li>
+<li><code>h</code> 也不能无限小：太小了，两个损失几乎一样，相减会丢掉有效数字。</li>
+</ul>
+<p><strong>自己改一改</strong>（不影响练习答案）：</p>
+<ul>
+<li>把第四步的学习率改成 0.5，看几步到底。</li>
+<li>把学习率改成 1.0，看 w 在哪两个数之间来回跳。</li>
+</ul><nav class="pager"><a href="04-parameters.html">← 第 4 章 · 数参数、数计算量：两边都宽的那一层最贵</a><a href="06-backprop.html">第 6 章 · 反向传播：出了错，每个权重该负多少责任 →</a></nav>
+</main><aside class="otoc" aria-label="本页目录"><div class="h">本页</div><a href="#_1">讲解</a><a href="#_3">练习与作答记录</a><a href="#_4">口诀</a><a href="#_5">本章复习卡片</a><a href="#_6">附录 · 延伸阅读</a><div class="sep"><div class="h">在图谱里</div><a href="https://wikieden.github.io/ai-books/graph/#c:mlp:05-gradient-descent">本章的概念和跨书链接 →</a><a href="https://wikieden.github.io/ai-books/routes/">它在哪条学习路线上 →</a></div></aside></div>
+<div class="wk-foot"><span class="wk-q">觉得有用？</span><span class="wk-gh"><a href="https://github.com/wikieden/mlp-from-scratch" title="在 GitHub 上给 mlp-from-scratch 点星"><img src="https://img.shields.io/github/stars/wikieden/mlp-from-scratch?style=social&amp;label=Star" alt="Star" loading="lazy"></a><a href="https://github.com/wikieden" title="在 GitHub 上关注 wikieden"><img src="https://img.shields.io/github/followers/wikieden?style=social&amp;label=Follow" alt="Follow" loading="lazy"></a></span><a href="https://wikieden.github.io/">← 回个人主页</a></div>
+<footer>来自个人学习仓库的对话讲义，含练习作答记录。源码：<a href="https://github.com/wikieden/mlp-from-scratch">github.com/wikieden/mlp-from-scratch</a>。更多讲义书：<a href="https://wikieden.github.io/ai-books/">Physical AI 0-1-♾️（合集）</a><br>联系与合作：<a href="mailto:wikieden@gmail.com">wikieden@gmail.com</a>（讲义勘误与建议、课程 / 企业内训、内容合作与转载授权）· 赞助请发邮件联系</footer>
+<script>(function(){var d=document.documentElement,K=["s","m","l","xl"];
+function save(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
+var s=document.getElementById("ab-theme");if(s){s.value=d.dataset.theme||"";s.onchange=function(){if(s.value)d.dataset.theme=s.value;else delete d.dataset.theme;save("ab-theme",s.value)}}
+document.querySelectorAll("[data-fs-step]").forEach(function(b){b.onclick=function(){var i=K.indexOf(d.dataset.fs||"m")+(+b.dataset.fsStep);i=Math.max(0,Math.min(K.length-1,i));d.dataset.fs=K[i];save("ab-fs",K[i])}});
+var nb=document.getElementById("nav-toggle"),side=document.querySelector("nav.side");if(nb&&side){nb.onclick=function(){side.classList.toggle("open")}}
+var cur=side&&side.querySelector(".cur");if(cur)cur.scrollIntoView({block:"center"});
+})();</script><script>(function(){var t=document.querySelector("aside.otoc");if(!t||!("IntersectionObserver" in window))return;
+var as=[].slice.call(t.querySelectorAll('a[href^="#"]')),m={};as.forEach(function(a){m[decodeURIComponent(a.hash.slice(1))]=a});
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&m[e.target.id]){as.forEach(function(a){a.classList.remove("on")});m[e.target.id].classList.add("on")}})},{rootMargin:"0px 0px -70% 0px"});
+document.querySelectorAll("main h2[id]").forEach(function(h){io.observe(h)})})();</script>
+</body></html>

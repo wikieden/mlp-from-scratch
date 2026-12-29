@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh"><head><meta name="description" content="往前算结果，往回分责任 · 反向传播：出了错，每个权重该负多少责任：《从零读懂 MLP》第 6 章 · 反向传播：出了错，每个权重该负多少责任的可交互动画，可以播放自动演示、单步推进、拖动参数看结果怎么变。">
+<link rel="canonical" href="https://wikieden.github.io/mlp-from-scratch/animations/06-backprop.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="wikieden">
+<meta property="og:title" content="往前算结果，往回分责任 · 反向传播：出了错，每个权重该负多少责任 · 从零读懂 MLP">
+<meta property="og:description" content="往前算结果，往回分责任 · 反向传播：出了错，每个权重该负多少责任：《从零读懂 MLP》第 6 章 · 反向传播：出了错，每个权重该负多少责任的可交互动画，可以播放自动演示、单步推进、拖动参数看结果怎么变。">
+<meta property="og:url" content="https://wikieden.github.io/mlp-from-scratch/animations/06-backprop.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://wikieden.github.io/mlp-from-scratch/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="往前算结果，往回分责任 · 反向传播：出了错，每个权重该负多少责任 · 从零读懂 MLP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://wikieden.github.io/mlp-from-scratch/og.png">
+<meta name="twitter:title" content="往前算结果，往回分责任 · 反向传播：出了错，每个权重该负多少责任 · 从零读懂 MLP">
+<meta name="twitter:description" content="往前算结果，往回分责任 · 反向传播：出了错，每个权重该负多少责任：《从零读懂 MLP》第 6 章 · 反向传播：出了错，每个权重该负多少责任的可交互动画，可以播放自动演示、单步推进、拖动参数看结果怎么变。">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"LearningResource","name":"往前算结果，往回分责任 · 反向传播：出了错，每个权重该负多少责任","url":"https://wikieden.github.io/mlp-from-scratch/animations/06-backprop.html","description":"往前算结果，往回分责任 · 反向传播：出了错，每个权重该负多少责任：《从零读懂 MLP》第 6 章 · 反向传播：出了错，每个权重该负多少责任的可交互动画，可以播放自动演示、单步推进、拖动参数看结果怎么变。","learningResourceType":"interactive simulation","inLanguage":"zh-CN","isPartOf":{"@id":"https://wikieden.github.io/mlp-from-scratch/#book"},"author":{"@id":"https://wikieden.github.io/#person"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"讲义书合集","item":"https://wikieden.github.io/ai-books/"},{"@type":"ListItem","position":2,"name":"从零读懂 MLP","item":"https://wikieden.github.io/mlp-from-scratch/"},{"@type":"ListItem","position":3,"name":"动画","item":"https://wikieden.github.io/mlp-from-scratch/animations/"},{"@type":"ListItem","position":4,"name":"往前算结果，往回分责任 · 反向传播：出了错，每个权重该负多少责任"}]}]}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>交互动画：往前算结果，往回分责任 · 反向传播：出了错，每个权重该负多少责任 · 从零读懂 MLP</title><link rel="stylesheet" href="anim.css"></head>
+<body><main>
+<h1>第 6 章 · 往前算结果，往回分责任</h1>
+<p class="sub">配套讲义：<a href="../lessons/06-backprop.html">第 6 章 · 反向传播：出了错，每个权重该负多少责任</a>。还是第 1 章的小网络，输入 (1, 2)，正确答案 10，学习率 0.01。</p>
+<div class="panel"><svg id="sv" viewBox="0 0 680 360"></svg></div>
+<div class="row"><button id="play">▶ 播放</button><button id="step">→ 单步</button><button id="reset">↺ 从头开始</button></div>
+<p class="note">看点：① 蓝色一步步往前算；② 橙色从损失往回乘；③ 下面那位评委的门关着，这次分到的责任是 0，权重不动；④ 最后所有权重一起挪一小步，输出从 6 变成 8.95。</p>
+</main><script src="anim.js"></script><script>
+const sv=$('sv');const V=i=>+$(i).value;
+function R(x,y,w,h,f,s,op){return el('rect',{x,y,width:Math.max(w,.5),height:Math.max(h,.5),rx:4,fill:f||'none',stroke:s||'none',opacity:op??1},sv)}
+function T(s,x,y,a,c,sz,w){const e=txt(s,{x,y,'text-anchor':a||'start'},sv);e.style.fill=c||'var(--text)';if(sz)e.style.fontSize=sz+'px';if(w)e.style.fontWeight=w;return e}
+function C(x,y,r,f,s,op){return el('circle',{cx:x,cy:y,r,fill:f,stroke:s||'none','stroke-width':1.6,opacity:op??1},sv)}
+function L(x1,y1,x2,y2,c,w,d,op){return el('line',{x1,y1,x2,y2,stroke:c,'stroke-width':w||1.5,'stroke-dasharray':d||'',opacity:op??1},sv)}
+function P(p,c,w,d){return el('polyline',{points:p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' '),fill:'none',stroke:c,'stroke-width':w||2,'stroke-dasharray':d||''},sv)}
+function A(x1,y1,x2,y2,c,w){L(x1,y1,x2,y2,c,w||1.8);const a=Math.atan2(y2-y1,x2-x1),h=8;el('polygon',{points:[[x2,y2],[x2-h*Math.cos(a-.42),y2-h*Math.sin(a-.42)],[x2-h*Math.cos(a+.42),y2-h*Math.sin(a+.42)]].map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' '),fill:c},sv)}
+const F=(v,n)=>String(parseFloat((+v).toFixed(n??2))+0).replace('-','−');
+const KEEP=true,N=()=>7;const S=['两个输入：1 和 2','隐藏层：1×1 + 1×2 = 3；1×1 − 1×2 = −1，门关，记 0','输出：2×3 + 5×0 = 6','损失：(6 − 10)² = 16','对输出的梯度：2 × (6 − 10) = −8','往回分：−8 × 2 = −16；下面那位门关着，是 0','再乘输入：−16 × 1 = −16，−16 × 2 = −32','全部参数一起更新 → 新输出 8.95，损失 1.10'];
+function draw(){clear(sv);T(S[k],340,26,'middle',null,16,600);const x=[[70,110],[70,260]],h=[[300,110],[300,260]],y=[510,185],nw=k>=7;
+ const W=nw?[['1.16','1'],['1.32','−1']]:[['1','1'],['1','−1']],vv=nw?['2.24','5']:['2','5'];
+ x.forEach((p,i)=>h.forEach((q,j)=>{const on=k>=1,off=j==1&&k>=1;L(p[0]+24,p[1]+(q[1]-p[1])*.1,q[0]-24,q[1]-(q[1]-p[1])*.1,off?'var(--line)':on?'var(--accent)':'var(--line)',on&&!off?2.2:1.4);T(W[i][j],p[0]+66,p[1]+(q[1]-p[1])*.29-7,'middle',nw&&j==0?'var(--teal)':'var(--muted)',13,nw&&j==0?700:400)}));
+ h.forEach((q,j)=>{L(q[0]+24,q[1]+(y[1]-q[1])*.1,y[0]-28,y[1]-(y[1]-q[1])*.1,j?'var(--line)':k>=2?'var(--accent)':'var(--line)',k>=2&&!j?2.2:1.4);T(vv[j],395,(q[1]+y[1])/2-8+(j?16:-2),'middle',nw&&!j?'var(--teal)':'var(--muted)',13,nw&&!j?700:400)});
+ const nd=(p,t,on,r)=>{C(p[0],p[1],r||22,on?'var(--accent-bg)':'var(--bg)',on?'var(--accent)':'var(--muted)');T(t,p[0],p[1]+5,'middle',null,15,600)};
+ nd(x[0],'1',1);nd(x[1],'2',1);nd(h[0],nw?'3.96':k>=1?'3':'?',k>=1);nd(h[1],k>=1?'0':'?',0);nd(y,nw?'8.95':k>=2?'6':'?',k>=2,26);
+ L(538,185,580,185,k>=3?'var(--accent)':'var(--line)',2);R(580,160,80,50,'var(--bg)',k>=3?'var(--warm)':'var(--muted)');T(nw?'损失 1.10':k>=3?'损失 16':'损失 ?',620,190,'middle');
+ const g=(a,b,t,tx,ty)=>{A(...a,...b,'var(--warm)',2.6);T(t,tx,ty,'middle','var(--warm)',14,700)};
+ if(k>=4&&!nw)g([600,150],[530,150],'−8',566,140);if(k>=5&&!nw){g([486,150],[326,98],'−16',420,108);T('0',330,300,'middle','var(--muted)',14,700)}if(k>=6&&!nw){g([274,92],[96,92],'−16',185,82);T('−32',250,176,'middle','var(--warm)',14,700)}
+ T('输入',70,330,'middle','var(--muted)',12);T('隐藏层',300,330,'middle','var(--muted)',12);T('输出',510,330,'middle','var(--muted)',12)}
+
+let k=0;function reset(){k=0;draw()}function next(){if(k>=N())return false;k++;draw();return true}
+document.querySelectorAll('input[type=range]').forEach(e=>e.oninput=()=>{ANIM.stop();$(e.id+'v').textContent=e.value;if(!KEEP)k=N();draw()});
+
+setupPlayer({captureSeed:1,reset,next},1800);
+</script><a href="https://wikieden.github.io/ai-books/" style="position:fixed;right:12px;bottom:12px;z-index:99;padding:4px 10px;border-radius:14px;background:rgba(127,127,127,.18);color:inherit;font:13px/1.6 system-ui,sans-serif;text-decoration:none">← 全部讲义书</a>
+</body></html>

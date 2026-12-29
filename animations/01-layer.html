@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh"><head><meta name="description" content="一位评委怎么打分 · 一层 MLP：加权求和，再过一道门：《从零读懂 MLP》第 1 章 · 一层 MLP：加权求和，再过一道门的可交互动画，可以播放自动演示、单步推进、拖动参数看结果怎么变。">
+<link rel="canonical" href="https://wikieden.github.io/mlp-from-scratch/animations/01-layer.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="wikieden">
+<meta property="og:title" content="一位评委怎么打分 · 一层 MLP：加权求和，再过一道门 · 从零读懂 MLP">
+<meta property="og:description" content="一位评委怎么打分 · 一层 MLP：加权求和，再过一道门：《从零读懂 MLP》第 1 章 · 一层 MLP：加权求和，再过一道门的可交互动画，可以播放自动演示、单步推进、拖动参数看结果怎么变。">
+<meta property="og:url" content="https://wikieden.github.io/mlp-from-scratch/animations/01-layer.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://wikieden.github.io/mlp-from-scratch/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="一位评委怎么打分 · 一层 MLP：加权求和，再过一道门 · 从零读懂 MLP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://wikieden.github.io/mlp-from-scratch/og.png">
+<meta name="twitter:title" content="一位评委怎么打分 · 一层 MLP：加权求和，再过一道门 · 从零读懂 MLP">
+<meta name="twitter:description" content="一位评委怎么打分 · 一层 MLP：加权求和，再过一道门：《从零读懂 MLP》第 1 章 · 一层 MLP：加权求和，再过一道门的可交互动画，可以播放自动演示、单步推进、拖动参数看结果怎么变。">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"LearningResource","name":"一位评委怎么打分 · 一层 MLP：加权求和，再过一道门","url":"https://wikieden.github.io/mlp-from-scratch/animations/01-layer.html","description":"一位评委怎么打分 · 一层 MLP：加权求和，再过一道门：《从零读懂 MLP》第 1 章 · 一层 MLP：加权求和，再过一道门的可交互动画，可以播放自动演示、单步推进、拖动参数看结果怎么变。","learningResourceType":"interactive simulation","inLanguage":"zh-CN","isPartOf":{"@id":"https://wikieden.github.io/mlp-from-scratch/#book"},"author":{"@id":"https://wikieden.github.io/#person"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"讲义书合集","item":"https://wikieden.github.io/ai-books/"},{"@type":"ListItem","position":2,"name":"从零读懂 MLP","item":"https://wikieden.github.io/mlp-from-scratch/"},{"@type":"ListItem","position":3,"name":"动画","item":"https://wikieden.github.io/mlp-from-scratch/animations/"},{"@type":"ListItem","position":4,"name":"一位评委怎么打分 · 一层 MLP：加权求和，再过一道门"}]}]}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>交互动画：一位评委怎么打分 · 一层 MLP：加权求和，再过一道门 · 从零读懂 MLP</title><link rel="stylesheet" href="anim.css"></head>
+<body><main>
+<h1>第 1 章 · 一位评委怎么打分</h1>
+<p class="sub">配套讲义：<a href="../lessons/01-layer.html">第 1 章 · 一层 MLP：加权求和，再过一道门</a>。两个输入各乘一个权重，加起来，再加偏置，最后过 ReLU 这道门。</p>
+<div class="panel"><svg id="sv" viewBox="0 0 680 330"></svg></div>
+<div class="row"><button id="play">▶ 播放</button><button id="step">→ 单步</button><button id="reset">↺ 从头开始</button></div>
+<div class="row"><label for="x1">x₁</label><input type="range" id="x1" min="-3" max="3" step="0.5" value="1"><span id="x1v">1</span><label for="x2">x₂</label><input type="range" id="x2" min="-3" max="3" step="0.5" value="2"><span id="x2v">2</span><label for="w1">w₁</label><input type="range" id="w1" min="-2" max="2" step="0.5" value="1"><span id="w1v">1</span><label for="w2">w₂</label><input type="range" id="w2" min="-2" max="2" step="0.5" value="-1"><span id="w2v">-1</span><label for="b">偏置</label><input type="range" id="b" min="-3" max="3" step="0.5" value="1.5"><span id="bv">1.5</span></div><p class="note">看点：① 每个输入各出一段，正的往右、负的往左；② 偏置把终点整体挪一挪；③ 终点落在 0 左边，ReLU 就输出 0。</p>
+</main><script src="anim.js"></script><script>
+const sv=$('sv');const V=i=>+$(i).value;
+function R(x,y,w,h,f,s,op){return el('rect',{x,y,width:Math.max(w,.5),height:Math.max(h,.5),rx:4,fill:f||'none',stroke:s||'none',opacity:op??1},sv)}
+function T(s,x,y,a,c,sz,w){const e=txt(s,{x,y,'text-anchor':a||'start'},sv);e.style.fill=c||'var(--text)';if(sz)e.style.fontSize=sz+'px';if(w)e.style.fontWeight=w;return e}
+function C(x,y,r,f,s,op){return el('circle',{cx:x,cy:y,r,fill:f,stroke:s||'none','stroke-width':1.6,opacity:op??1},sv)}
+function L(x1,y1,x2,y2,c,w,d,op){return el('line',{x1,y1,x2,y2,stroke:c,'stroke-width':w||1.5,'stroke-dasharray':d||'',opacity:op??1},sv)}
+function P(p,c,w,d){return el('polyline',{points:p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' '),fill:'none',stroke:c,'stroke-width':w||2,'stroke-dasharray':d||''},sv)}
+function A(x1,y1,x2,y2,c,w){L(x1,y1,x2,y2,c,w||1.8);const a=Math.atan2(y2-y1,x2-x1),h=8;el('polygon',{points:[[x2,y2],[x2-h*Math.cos(a-.42),y2-h*Math.sin(a-.42)],[x2-h*Math.cos(a+.42),y2-h*Math.sin(a+.42)]].map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' '),fill:c},sv)}
+const F=(v,n)=>String(parseFloat((+v).toFixed(n??2))+0).replace('-','−');
+const KEEP=false,N=()=>5;
+function draw(){clear(sv);const x=[V('x1'),V('x2')],w=[V('w1'),V('w2')],b=V('b'),u=26,z0=340,X=v=>clamp(z0+v*u,20,660);
+ T(['从 0 开始','第 1 个输入：x₁ × w₁ = '+F(x[0]*w[0]),'第 2 个输入：x₂ × w₂ = '+F(x[1]*w[1]),'加上偏置 '+F(b),'加权和 z = '+F(x[0]*w[0]+x[1]*w[1]+b),'ReLU：输出 h = '+F(Math.max(0,x[0]*w[0]+x[1]*w[1]+b))][k],340,28,'middle',null,17,600);
+ L(20,270,660,270,'var(--line)',1);for(let i=-12;i<=12;i+=2){L(X(i),266,X(i),274,'var(--muted)',1);T(F(i),X(i),292,'middle','var(--muted)',12)}L(X(0),50,X(0),270,'var(--muted)',1,'4 4');
+ let s=0;[[x[0]*w[0],'x₁w₁'],[x[1]*w[1],'x₂w₂'],[b,'偏置']].forEach(([v,n],i)=>{if(k<=i)return;const y=65+i*46,e=s+v;R(Math.min(X(s),X(e)),y,Math.abs(X(e)-X(s)),26,v>=0?'var(--accent)':'var(--warm)',null,k==i+1?1:.55);L(X(e),y+26,X(e),y+46,'var(--muted)',1,'3 3');T(n+' = '+F(v),v>=0?Math.max(X(e),X(s))+8:Math.min(X(e),X(s))-8,y+18,v>=0?'start':'end');s=e});
+ if(k>=4){C(X(s),270,7,'var(--purple)');T('z = '+F(s),X(s),250,'middle','var(--purple)',14,600)}
+ if(k>=5){const h=Math.max(0,s);R(X(0),208,Math.max(X(h)-X(0),2),24,'var(--teal)');T(h>0?'门开着，原样通过':'门关着，输出 0',X(h)+10,225,'start','var(--teal)',14,600)}}
+
+let k=0;function reset(){k=0;draw()}function next(){if(k>=N())return false;k++;draw();return true}
+document.querySelectorAll('input[type=range]').forEach(e=>e.oninput=()=>{ANIM.stop();$(e.id+'v').textContent=e.value;if(!KEEP)k=N();draw()});
+
+setupPlayer({captureSeed:1,reset,next},1100);
+</script><a href="https://wikieden.github.io/ai-books/" style="position:fixed;right:12px;bottom:12px;z-index:99;padding:4px 10px;border-radius:14px;background:rgba(127,127,127,.18);color:inherit;font:13px/1.6 system-ui,sans-serif;text-decoration:none">← 全部讲义书</a>
+</body></html>
